@@ -52,7 +52,7 @@ class MainActivity : Activity() {
 
     private fun openDashboard(savedState: Bundle?) {
         try {
-            val view = WebView(applicationContext)
+            val view = WebView(this)
             web = view
             view.setBackgroundColor(Color.WHITE)
             view.settings.apply {
