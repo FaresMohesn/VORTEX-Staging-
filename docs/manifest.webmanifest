@@ -1,18 +1,6 @@
 {
-  "id": "/VORTEX-Staging-/",
-  "name": "VORTEX Admin",
-  "short_name": "VORTEX",
-  "description": "VORTEX Staging Admin Control Center",
-  "lang": "ar",
-  "dir": "rtl",
-  "start_url": "/VORTEX-Staging-/",
-  "scope": "/VORTEX-Staging-/",
-  "display": "standalone",
-  "orientation": "any",
-  "background_color": "#090a0f",
-  "theme_color": "#090a0f",
-  "icons": [
-    {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
-  ]
+ "id":"/VORTEX-Staging-/","name":"VORTEX Admin","short_name":"VORTEX","description":"VORTEX Staging Admin Control Center","lang":"ar","dir":"rtl",
+ "start_url":"/VORTEX-Staging-/","scope":"/VORTEX-Staging-/","display":"standalone","orientation":"any",
+ "background_color":"#090a0f","theme_color":"#090a0f",
+ "icons":[{"src":"./icon.svg","sizes":"192x192 512x512","type":"image/svg+xml","purpose":"any"}]
 }
