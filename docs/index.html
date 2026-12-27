@@ -9,7 +9,7 @@
 button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;color:white;background:var(--purple);font-weight:700}button:disabled{opacity:.55;cursor:wait}.secondary{background:#292d3b}.danger{background:#a82b36}.success{background:#167d5a}
 input,select{width:100%;background:#0d0f16;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;outline:none}input:focus,select:focus{border-color:var(--purple)}
 .layout{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}aside{background:#0d0e14;border-left:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:24px}
-.brand{display:flex;align-items:center;gap:12px;padding:2px 8px 18px;border-bottom:1px solid var(--line)}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#fa343b,#8e111a);display:grid;place-items:center;font-size:23px;font-weight:900;box-shadow:0 8px 28px #e5242b33}.brand b{font-size:19px;letter-spacing:1px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.brand{display:flex;align-items:center;gap:12px;padding:2px 8px 18px;border-bottom:1px solid var(--line)}.logo-img{width:48px;height:48px;flex:0 0 48px;object-fit:cover;border-radius:13px;box-shadow:0 0 22px #8b42ff55}.brand b{font-size:19px;letter-spacing:1px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
 .nav-label{color:#606678;font-size:11px;padding:0 12px;margin-bottom:-12px}.nav{display:grid;gap:6px}.nav button{background:transparent;color:#a8adbb;text-align:right;font-weight:500;display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px}.nav button .ico{width:22px;text-align:center;font-size:17px}.nav button.active,.nav button:hover{background:#1a1b26;color:white}.nav button.active{box-shadow:inset -3px 0 var(--purple)}.nav button.active .ico{color:#b79aff}
 .side-foot{margin-top:auto;border-top:1px solid var(--line);padding:18px 8px 0}.profile{display:flex;align-items:center;gap:10px}.avatar{width:35px;height:35px;border-radius:50%;background:#252a39;display:grid;place-items:center;color:#c5b3ff}.profile small{display:block;color:var(--muted);margin-top:3px}
 main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:#0b0c12}.topbar .crumb{font-size:16px;font-weight:700}.top-actions{display:flex;align-items:center;gap:12px}.search{width:min(300px,35vw)}.icon-btn{background:#171923;border:1px solid var(--line);padding:9px 12px}
@@ -32,7 +32,7 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
 <body>
 <div id="login">
  <div class="box">
-  <div class="brand" style="border:0;padding:0"><div class="logo">V</div><div><b>VORTEX</b><small>ADMIN CONTROL CENTER · STAGING</small></div></div>
+  <div class="brand" style="border:0;padding:0"><img class="logo-img" src="./icon.svg" alt="VORTEX"><div><b>VORTEX</b><small>ADMIN CONTROL CENTER · STAGING</small></div></div>
   <h1 style="margin-top:25px">تسجيل دخول الإدارة</h1>
   <p>لوحة تحكم منفصلة لبيئة الاختبار. سجّل الدخول بحساب Staging المصرّح له كأدمن.</p>
   <div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="admin@example.com"></div>
@@ -44,7 +44,7 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
 </div>
 <div class="layout">
 <aside id="sidebar">
- <div class="brand"><div class="logo">V</div><div><b>VORTEX</b><small>ADMIN CONTROL CENTER</small></div></div>
+ <div class="brand"><img class="logo-img" src="./icon.svg" alt="VORTEX"><div><b>VORTEX</b><small>ADMIN CONTROL CENTER</small></div></div>
  <div class="nav-label">القائمة الرئيسية</div>
  <nav class="nav">
   <button class="active" data-page="overview"><span class="ico">▦</span>نظرة عامة</button>
