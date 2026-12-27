@@ -107,8 +107,35 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
    <div class="panel"><div id="crashes"></div><button id="clearCrashes" class="danger" style="margin-top:12px">مسح أعطال Staging</button></div>
   </section>
   <section class="section" id="page-settings">
-   <div class="page-head"><div><h1>الإعدادات</h1><p>معلومات البيئة وحالة الاتصال.</p></div></div>
-   <div class="panel"><h2>بيئة التشغيل</h2><p class="muted">هذه اللوحة مرتبطة بمشروع Supabase Staging مستقل. لا تتصل بقاعدة الإنتاج ولا تحتوي على بيانات إنتاج.</p><div class="item">المصادقة: Supabase Auth + app_metadata.vortex_admin</div><div class="item">واجهة الإدارة: GitHub Pages</div><div class="item">الخادم: Supabase Edge Function vortex-admin</div><div class="item">حالة الحماية: التحقق من صلاحية الأدمن على السيرفر</div></div>
+   <div class="page-head"><div><h1>الإعدادات</h1><p>إدارة حساب الأدمن والجلسة والاتصال ببيئة الاختبار.</p></div><button id="settingsRefresh" class="secondary">تحديث المعلومات</button></div>
+   <div class="cols">
+    <div class="panel">
+     <div class="panel-head"><h2>حساب المدير</h2><span class="pill" id="adminRole">جارٍ التحقق</span></div>
+     <div class="item"><span class="muted">البريد الإلكتروني</span><br><b id="settingsEmail">—</b></div>
+     <div class="item"><span class="muted">معرّف الحساب</span><br><small id="settingsUid">—</small></div>
+     <div class="item"><span class="muted">حالة الجلسة</span><br><b id="sessionState">—</b></div>
+     <div class="item"><span class="muted">انتهاء الجلسة</span><br><b id="sessionExpiry">—</b></div>
+     <div class="form-actions"><button id="refreshSession">تجديد جلسة الدخول</button><button id="settingsLogout" class="danger">تسجيل الخروج</button></div>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>حالة الاتصال</h2><span id="connectionBadge" class="pill exp">لم يتم الفحص</span></div>
+     <p class="muted">اختبار اتصال آمن مع خادم إدارة Staging دون تعديل أي بيانات.</p>
+     <div class="item">Supabase Auth: <b id="authCheck">—</b></div>
+     <div class="item">Edge Function: <b id="edgeCheck">—</b></div>
+     <div class="item">البيئة: <b>STAGING فقط</b></div>
+     <button id="testConnection">اختبار الاتصال الآن</button>
+    </div>
+   </div>
+   <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><h2>تغيير كلمة المرور</h2><span class="muted">لحساب الأدمن الحالي</span></div>
+    <div class="form-grid">
+     <div class="field"><label>كلمة المرور الجديدة</label><input id="newAdminPassword" type="password" autocomplete="new-password" minlength="8" placeholder="8 أحرف على الأقل"></div>
+     <div class="field"><label>تأكيد كلمة المرور</label><input id="confirmAdminPassword" type="password" autocomplete="new-password" minlength="8" placeholder="أعد كتابة كلمة المرور"></div>
+    </div>
+    <div class="form-actions"><button id="changeAdminPassword">حفظ كلمة المرور الجديدة</button></div>
+    <p class="muted" style="font-size:11px">لن يتم عرض كلمة المرور أو تخزينها في اللوحة. التغيير يتم مباشرة عبر Supabase Auth.</p>
+   </div>
+   <div class="panel"><h2>معلومات بيئة التشغيل</h2><p class="muted">هذه اللوحة مرتبطة بمشروع Supabase Staging مستقل. لا تتصل بقاعدة الإنتاج ولا تحتوي على بيانات إنتاج.</p><div class="item">المصادقة: Supabase Auth + app_metadata.vortex_admin</div><div class="item">واجهة الإدارة: GitHub Pages</div><div class="item">الخادم: Supabase Edge Function vortex-admin</div><div class="item">الحماية: التحقق من صلاحية الأدمن على السيرفر</div></div>
   </section>
   <div id="status"></div>
  </div>
@@ -165,10 +192,31 @@ $("loadCodes").onclick=loadCodes;
 $("loadCrashes").onclick=async()=>{try{const rows=await api("crashes.list",{limit:200});$("crashes").innerHTML=rows.length?rows.map(c=>'<div class="item"><b>'+esc(c.where_at)+' · '+esc(c.version)+'</b><p>'+esc(c.message)+'</p><small class="muted">'+esc(c.os)+' · '+new Date(c.created_at).toLocaleString("ar-EG")+'</small><pre>'+esc(c.stack)+'</pre></div>').join(""):'<div class="empty">لا توجد أعطال.</div>'}catch(e){say(e.message)}};
 $("clearCrashes").onclick=async()=>{if(confirm("مسح سجل أعطال Staging؟")){try{await api("crashes.clear");$("crashes").innerHTML='<div class="empty">تم مسح السجل.</div>'}catch(e){say(e.message)}}};
 $("accountSearch").oninput=renderAccounts;$("deviceSearch").oninput=renderDevices;$("globalSearch").oninput=()=>{const q=$("globalSearch").value.trim();if(!q)return;const aq=cache.accounts.filter(a=>(a.code||"").toLowerCase().includes(q.toLowerCase())||(a.username||"").toLowerCase().includes(q.toLowerCase()));const dq=cache.devices.filter(a=>(a.device_code||"").toLowerCase().includes(q.toLowerCase())||(a.name||"").toLowerCase().includes(q.toLowerCase()));if(aq.length){showPage("accounts");$("accountSearch").value=q;renderAccounts()}else if(dq.length){showPage("devices");$("deviceSearch").value=q;renderDevices()}else{showPage("accounts");$("accountSearch").value=q;renderAccounts();say("لا توجد نتائج مطابقة في الحسابات أو الأجهزة.")}};
+
+async function loadSettingsInfo(){
+ try{
+  const {data:{user},error}=await sb.auth.getUser();if(error)throw error;
+  const {data:{session}}=await sb.auth.getSession();
+  $("settingsEmail").textContent=user?.email||"غير معروف";
+  $("settingsUid").textContent=user?.id||"—";
+  const isAdmin=user?.app_metadata?.vortex_admin===true;
+  $("adminRole").textContent=isAdmin?"مدير مصرح":"لا توجد صلاحية أدمن";
+  $("adminRole").className="pill "+(isAdmin?"":"off");
+  $("sessionState").textContent=session?"نشطة":"غير مسجل الدخول";
+  $("sessionExpiry").textContent=session?.expires_at?new Date(session.expires_at*1000).toLocaleString("ar-EG"):"—";
+  $("authCheck").textContent="متصل";
+ }catch(e){$("authCheck").textContent="تعذر التحقق";say("تعذر تحميل معلومات الحساب: "+e.message)}
+}
+$("settingsRefresh").onclick=loadSettingsInfo;
+$("refreshSession").onclick=async()=>{try{const {data,error}=await sb.auth.refreshSession();if(error)throw error;if(!data.session)throw Error("لم يتم العثور على جلسة قابلة للتجديد");await loadSettingsInfo();say("تم تجديد جلسة الدخول.")}catch(e){say("فشل تجديد الجلسة: "+e.message)}};
+$("settingsLogout").onclick=async()=>{await sb.auth.signOut();$("login").style.display="grid"};
+$("testConnection").onclick=async()=>{const b=$("testConnection");b.disabled=true;b.textContent="جارٍ الاختبار...";$("edgeCheck").textContent="جارٍ الاتصال";try{await api("stats.get");$("edgeCheck").textContent="متصل — استجابة ناجحة";$("connectionBadge").textContent="الاتصال سليم";$("connectionBadge").className="pill";say("الاتصال بـ Supabase وEdge Function يعمل بنجاح.")}catch(e){$("edgeCheck").textContent="فشل الاتصال";$("connectionBadge").textContent="يوجد خطأ";$("connectionBadge").className="pill off";say(e.message)}finally{b.disabled=false;b.textContent="اختبار الاتصال الآن"}};
+$("changeAdminPassword").onclick=async()=>{const p=$("newAdminPassword").value,c=$("confirmAdminPassword").value;if(p.length<8){say("كلمة المرور يجب ألا تقل عن 8 أحرف.");return}if(p!==c){say("تأكيد كلمة المرور غير مطابق.");return}const b=$("changeAdminPassword");b.disabled=true;try{const {error}=await sb.auth.updateUser({password:p});if(error)throw error;$("newAdminPassword").value="";$("confirmAdminPassword").value="";say("تم تغيير كلمة المرور بنجاح.")}catch(e){say("تعذر تغيير كلمة المرور: "+e.message)}finally{b.disabled=false}};
+
 $("refreshAll").onclick=refresh;
 $("logout").onclick=async()=>{await sb.auth.signOut();$("login").style.display="grid"};
-$("signin").onclick=async()=>{try{const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;$("login").style.display="none";await refresh()}catch(e){$("loginMsg").textContent=e.message}};
+$("signin").onclick=async()=>{try{const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;$("login").style.display="none";await loadSettingsInfo();await refresh()}catch(e){$("loginMsg").textContent=e.message}};
 $("signup").onclick=async()=>{try{const {error}=await sb.auth.signUp({email:$("email").value,password:$("password").value});if(error)throw error;$("loginMsg").textContent="تم إنشاء الحساب. قد تحتاج تأكيد البريد قبل تسجيل الدخول."}catch(e){$("loginMsg").textContent=e.message}};
-sb.auth.getSession().then(({data})=>{if(data.session){$("login").style.display="none";refresh()}});
+sb.auth.getSession().then(({data})=>{if(data.session){$("login").style.display="none";loadSettingsInfo();refresh()}});
 </script>
 </body></html>
