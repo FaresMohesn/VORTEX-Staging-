@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VORTEX — لوحة الإدارة التجريبية</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#151d31;--line:#293653;--fg:#eef3ff;--muted:#9eabc4;--red:#e52d3a;--green:#16a36a;--blue:#3478f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Segoe UI,Tahoma,sans-serif;padding:18px;max-width:1100px;margin:auto}
+h1{margin:0 0 4px;font-size:24px}.muted{color:var(--muted);font-size:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.stat{font-size:25px;font-weight:700;margin-top:6px}
+input,select,button{font:inherit;border-radius:9px;padding:11px;border:1px solid var(--line);background:#0e172a;color:var(--fg);width:100%;margin:5px 0}
+button{background:var(--blue);border:0;font-weight:700;cursor:pointer}button.danger{background:#a92a39}button.secondary{background:#34415d}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+.hidden{display:none}.item{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+.item strong{display:block}.tag{font-size:12px;color:#a9c5ff}
+#status{white-space:pre-wrap;margin-top:8px}.dangerText{color:#ff9a9a}
+</style>
+</head>
+<body>
+<h1>🔴 VORTEX — لوحة الإدارة التجريبية</h1>
+<div class="muted">بيئة Staging منفصلة. لا تحتوي على بيانات الإنتاج. عمليات الحذف محصورة في قاعدة الاختبار.</div>
+<section id="login" class="card">
+<h2>دخول الأدمن التجريبي</h2>
+<p class="muted">سجّل حسابًا ببريدك وكلمة مرورك. بعد التسجيل يجب منح الحساب صلاحية الأدمن من إعدادات Supabase Auth يدويًا قبل استخدام اللوحة.</p>
+<input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
+<input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+<div class="row"><button id="signin">تسجيل الدخول</button><button id="signup" class="secondary">إنشاء حساب تجريبي</button></div>
+<div id="loginMsg" class="muted"></div>
+</section>
+<section id="app" class="hidden">
+<div class="row"><button id="refresh" class="secondary">تحديث البيانات</button><button id="logout" class="danger">تسجيل الخروج</button></div>
+<div class="grid">
+<div class="card"><div class="muted">كل المستخدمين</div><div id="total" class="stat">—</div></div>
+<div class="card"><div class="muted">نشط اليوم</div><div id="today" class="stat">—</div></div>
+<div class="card"><div class="muted">نشط الأسبوع</div><div id="week" class="stat">—</div></div>
+<div class="card"><div class="muted">جديد اليوم</div><div id="newToday" class="stat">—</div></div>
+</div>
+<div class="card"><h2>اشتراك جهاز</h2>
+<input id="device" placeholder="كود الجهاز"><input id="deviceName" placeholder="الاسم / ملاحظة">
+<div class="row"><select id="deviceDuration"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option><option value="life">مدى الحياة</option></select><select id="deviceActive"><option value="true">نشط</option><option value="false">موقوف</option></select></div>
+<button id="saveDevice">حفظ الاشتراك</button><div id="devices" class="muted"></div></div>
+<div class="card"><h2>اشتراك حساب</h2>
+<input id="friendCode" placeholder="Friend Code"><input id="accountName" placeholder="اسم المشترك">
+<div class="row"><select id="accountDuration"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option><option value="life">مدى الحياة</option></select><select id="maxDevices"><option>1</option><option selected>2</option><option>3</option><option>5</option></select></div>
+<button id="saveAccount">تفعيل / تحديث الحساب</button><div id="accounts" class="muted"></div></div>
+<div class="card"><h2>كود تفعيل أوفلاين</h2><input id="codeName" placeholder="اسم / ملاحظة"><select id="codeDays"><option value="30">شهر</option><option value="90">3 شهور</option><option value="180">6 شهور</option><option value="365">سنة</option><option value="0">مدى الحياة</option></select><button id="makeCode">توليد كود</button><div id="codeResult" class="stat"></div></div>
+<div class="card"><h2>سجل الأعطال</h2><button id="loadCrashes" class="secondary">تحميل آخر 200 عطل</button><button id="clearCrashes" class="danger">مسح سجل أعطال Staging</button><div id="crashes"></div></div>
+<div class="card"><h2>ملاحظات التشغيل</h2><div class="muted">لا تربط هذه اللوحة بإنتاج VORTEX. صلاحية الأدمن لا تعمل إلا بعد ضبط app_metadata.vortex_admin=true لحساب الاختبار من جهة موثوقة في Supabase. لا تحفظ كلمة المرور في localStorage.</div></div>
+</section>
+<div id="status" class="muted"></div>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const SUPABASE_URL = "https://mokaoneuwozufakrcjnp.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_hHVXoKrLeug-UeQ3-cpgGg_mptz17MN";
+const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = id => document.getElementById(id);
+let session = null;
+const say = (s, target="status") => $(target).textContent = s;
+const expiry = months => { if(months==="life") return null; const d=new Date(); d.setMonth(d.getMonth()+Number(months)); d.setHours(23,59,59,0); return d.toISOString(); };
+async function api(action, extra={}) {
+ const {data:{session:s}} = await sb.auth.getSession(); if(!s) throw new Error("سجّل الدخول أولاً");
+ const {data,error}=await sb.functions.invoke("vortex-admin",{body:{action,...extra},headers:{Authorization:`Bearer ${s.access_token}`}});
+ if(error) throw error; if(data?.error) throw new Error(data.error); return data;
+}
+async function enter() { const {data:{session:s}}=await sb.auth.getSession(); session=s; $("login").classList.toggle("hidden",!!s); $("app").classList.toggle("hidden",!s); if(s) await refresh(); }
+$("signin").onclick=async()=>{try{const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;await enter();say("تم تسجيل الدخول. لو لم تُمنح صلاحية الأدمن سيظهر رفض وصول.","loginMsg");}catch(e){say(e.message,"loginMsg");}};
+$("signup").onclick=async()=>{try{const {error}=await sb.auth.signUp({email:$("email").value,password:$("password").value});if(error)throw error;say("تم إرسال طلب إنشاء الحساب. راجع بريدك للتأكيد إن كان مطلوبًا.","loginMsg");}catch(e){say(e.message,"loginMsg");}};
+$("logout").onclick=async()=>{await sb.auth.signOut();await enter();};
+async function refresh(){try{
+ const s=await api("stats.get"); $("total").textContent=s.stats.total;$("today").textContent=s.stats.active_today;$("week").textContent=s.stats.active_week;$("newToday").textContent=s.stats.new_today;
+ const subs=await api("subscribers.list");
+ $("devices").innerHTML=subs.map(x=>`<div class="item"><strong>${esc(x.device_code)}</strong>${esc(x.name||"بدون اسم")} • ${x.active?"نشط":"موقوف"} • ${x.until?new Date(x.until).toLocaleDateString("ar-EG"):"مدى الحياة"}<div class="row"><button data-toggle="${esc(x.device_code)}" data-active="${!x.active}">${x.active?"إيقاف":"تفعيل"}</button><button class="danger" data-delete="${esc(x.device_code)}">حذف من Staging</button></div></div>`).join("")||"لا توجد اشتراكات اختبار.";
+ $("devices").querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{const x=subs.find(v=>v.device_code===b.dataset.toggle);await api("subscribers.save",{device_code:x.device_code,name:x.name,until:x.until,active:b.dataset.active==="true"});await refresh();});
+ $("devices").querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(confirm("تأكيد حذف سجل الاختبار؟")){await api("subscribers.delete",{device_code:b.dataset.delete});await refresh();}});
+ const accts=await api("accounts.list"); $("accounts").innerHTML=accts.map(a=>`<div class="item"><strong>${esc(a.code)}</strong>${esc(a.username||"بدون اسم")} • ${a.active?"نشط":"موقوف"} • أجهزة ${a.devices}/${a.max_devices}</div>`).join("")||"لا توجد اشتراكات حسابات اختبار.";
+ say("تم تحديث بيانات Staging.");
+ }catch(e){say(e.message);}}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("refresh").onclick=refresh;
+$("saveDevice").onclick=async()=>{try{await api("subscribers.save",{device_code:$("device").value.trim().toUpperCase(),name:$("deviceName").value.trim(),until:expiry($("deviceDuration").value),active:$("deviceActive").value==="true"});await refresh();say("تم الحفظ في Staging.");}catch(e){say(e.message);}};
+$("saveAccount").onclick=async()=>{try{const r=await api("accounts.save",{code:$("friendCode").value.trim().toUpperCase(),name:$("accountName").value.trim(),until:expiry($("accountDuration").value),active:true,max_devices:Number($("maxDevices").value)});say(r==="notfound"?"الحساب غير موجود في بيانات Staging.":"تم الحفظ في Staging.");await refresh();}catch(e){say(e.message);}};
+$("makeCode").onclick=async()=>{try{$("codeResult").textContent=await api("codes.create",{days:Number($("codeDays").value),name:$("codeName").value.trim()});}catch(e){say(e.message);}};
+$("loadCrashes").onclick=async()=>{try{const rows=await api("crashes.list",{limit:200});$("crashes").innerHTML=rows.map(x=>`<div class="item"><strong>${esc(x.where_at)} — ${esc(x.version)}</strong>${esc(x.message)}<pre>${esc(x.stack)}</pre></div>`).join("")||"لا توجد أعطال اختبار.";}catch(e){say(e.message);}};
+$("clearCrashes").onclick=async()=>{if(confirm("متأكد؟ سيتم مسح أعطال Staging فقط.")){try{await api("crashes.clear");$("crashes").textContent="تم مسح سجل Staging.";}catch(e){say(e.message);}}};
+sb.auth.onAuthStateChange(()=>enter()); enter();
+</script>
+</body></html>
