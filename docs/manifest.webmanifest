@@ -1,1 +1,22 @@
-{"id":"./","name":"VORTEX Admin","short_name":"VORTEX","description":"VORTEX Staging Admin Control Center","lang":"ar","dir":"rtl","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#090a0f","theme_color":"#090a0f","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "id": "./",
+  "name": "VORTEX Admin",
+  "short_name": "VORTEX",
+  "description": "VORTEX Staging Admin Control Center",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090a0f",
+  "theme_color": "#090a0f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
