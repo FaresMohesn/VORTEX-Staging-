@@ -43,7 +43,7 @@ button{background:var(--blue);border:0;font-weight:700;cursor:pointer}button.dan
 <input id="friendCode" placeholder="Friend Code"><input id="accountName" placeholder="اسم المشترك">
 <div class="row"><select id="accountDuration"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option><option value="life">مدى الحياة</option></select><select id="maxDevices"><option>1</option><option selected>2</option><option>3</option><option>5</option></select></div>
 <button id="saveAccount">تفعيل / تحديث الحساب</button><div id="accounts" class="muted"></div></div>
-<div class="card"><h2>كود تفعيل أوفلاين</h2><input id="codeName" placeholder="اسم / ملاحظة"><select id="codeDays"><option value="30">شهر</option><option value="90">3 شهور</option><option value="180">6 شهور</option><option value="365">سنة</option><option value="0">مدى الحياة</option></select><button id="makeCode">توليد كود</button><div id="codeResult" class="stat"></div></div>
+<div class="card"><h2>كود تفعيل أوفلاين</h2><input id="codeName" placeholder="اسم / ملاحظة"><select id="codeDays"><option value="30">شهر</option><option value="90">3 شهور</option><option value="180">6 شهور</option><option value="365">سنة</option><option value="0">مدى الحياة</option></select><button id="makeCode">توليد كود</button><div id="codeResult" class="stat"></div><button id="loadCodes" class="secondary">عرض الأكواد</button><div id="codes"></div></div>
 <div class="card"><h2>سجل الأعطال</h2><button id="loadCrashes" class="secondary">تحميل آخر 200 عطل</button><button id="clearCrashes" class="danger">مسح سجل أعطال Staging</button><div id="crashes"></div></div>
 <div class="card"><h2>ملاحظات التشغيل</h2><div class="muted">لا تربط هذه اللوحة بإنتاج VORTEX. صلاحية الأدمن لا تعمل إلا بعد ضبط app_metadata.vortex_admin=true لحساب الاختبار من جهة موثوقة في Supabase. لا تحفظ كلمة المرور في localStorage.</div></div>
 </section>
@@ -79,9 +79,11 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 $("refresh").onclick=refresh;
 $("saveDevice").onclick=async()=>{try{await api("subscribers.save",{device_code:$("device").value.trim().toUpperCase(),name:$("deviceName").value.trim(),until:expiry($("deviceDuration").value),active:$("deviceActive").value==="true"});await refresh();say("تم الحفظ في Staging.");}catch(e){say(e.message);}};
 $("saveAccount").onclick=async()=>{try{const r=await api("accounts.save",{code:$("friendCode").value.trim().toUpperCase(),name:$("accountName").value.trim(),until:expiry($("accountDuration").value),active:true,max_devices:Number($("maxDevices").value)});say(r==="notfound"?"الحساب غير موجود في بيانات Staging.":"تم الحفظ في Staging.");await refresh();}catch(e){say(e.message);}};
-$("makeCode").onclick=async()=>{try{$("codeResult").textContent=await api("codes.create",{days:Number($("codeDays").value),name:$("codeName").value.trim()});}catch(e){say(e.message);}};
+$("makeCode").onclick=async()=>{try{$("codeResult").textContent=await api("codes.create",{days:Number($("codeDays").value),name:$("codeName").value.trim()});await loadCodes();}catch(e){say(e.message);}};
+async function loadCodes(){try{const rows=await api("codes.list");$("codes").innerHTML=rows.map(x=>`<div class="item"><strong>${esc(x.code)}</strong>${esc(x.name||"بدون اسم")} • ${x.days===0?"مدى الحياة":x.days+" يوم"} • ${x.used?"مستخدم":"غير مستخدم"}${x.device_code?" • "+esc(x.device_code):""}</div>`).join("")||"لا توجد أكواد.";}catch(e){say(e.message);}}
+$("loadCodes").onclick=loadCodes;
 $("loadCrashes").onclick=async()=>{try{const rows=await api("crashes.list",{limit:200});$("crashes").innerHTML=rows.map(x=>`<div class="item"><strong>${esc(x.where_at)} — ${esc(x.version)}</strong>${esc(x.message)}<pre>${esc(x.stack)}</pre></div>`).join("")||"لا توجد أعطال اختبار.";}catch(e){say(e.message);}};
 $("clearCrashes").onclick=async()=>{if(confirm("متأكد؟ سيتم مسح أعطال Staging فقط.")){try{await api("crashes.clear");$("crashes").textContent="تم مسح سجل Staging.";}catch(e){say(e.message);}}};
-sb.auth.onAuthStateChange(()=>enter()); enter();
+sb.auth.onAuthStateChange(()=>{queueMicrotask(()=>enter());}); enter();
 </script>
 </body></html>
