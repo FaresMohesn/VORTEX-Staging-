@@ -51,6 +51,7 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
   <button data-page="devices"><span class="ico">▣</span>اشتراكات الأجهزة</button>
   <button data-page="codes"><span class="ico">▤</span>أكواد التفعيل</button>
   <button data-page="crashes"><span class="ico">⌁</span>سجل الأعطال</button>
+  <button data-page="admins"><span class="ico">♟</span>إدارة الأدمن</button>
   <button data-page="settings"><span class="ico">⚙</span>الإعدادات</button>
  </nav>
  <div class="side-foot"><div class="profile"><div class="avatar">AD</div><div><b>مدير VORTEX</b><small>Staging environment</small></div></div><button id="logout" class="secondary" style="width:100%;margin-top:14px">تسجيل الخروج</button></div>
@@ -106,6 +107,23 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
    <div class="page-head"><div><h1>سجل الأعطال</h1><p>متابعة أخطاء نسخ VORTEX في بيئة الاختبار.</p></div><button id="loadCrashes" class="secondary">تحديث السجل</button></div>
    <div class="panel"><div id="crashes"></div><button id="clearCrashes" class="danger" style="margin-top:12px">مسح أعطال Staging</button></div>
   </section>
+  <section class="section" id="page-admins">
+   <div class="page-head"><div><h1>إدارة الأدمن</h1><p>إضافة مديرين جدد للوحة VORTEX Staging بصلاحيات إدارية.</p></div><button id="reloadAdmins" class="secondary">تحديث القائمة</button></div>
+   <div class="panel">
+    <div class="panel-head"><h2>إضافة أدمن جديد</h2><span class="pill">صلاحيات Staging</span></div>
+    <p class="muted">اكتب البريد الإلكتروني. لو الحساب موجود، هيتمنح صلاحية الأدمن. لو جديد، هنبعتله دعوة على البريد لإنشاء حسابه.</p>
+    <div class="form-grid">
+     <div class="field"><label>البريد الإلكتروني</label><input id="newAdminEmail" type="email" autocomplete="off" placeholder="admin@example.com"></div>
+     <div class="field"><label>الاسم (اختياري)</label><input id="newAdminName" maxlength="100" placeholder="اسم الأدمن"></div>
+    </div>
+    <div class="form-actions"><button id="addAdmin">إضافة الأدمن وإرسال الدعوة عند الحاجة</button></div>
+    <p class="muted" style="font-size:11px">الدعوة تُرسل عبر Supabase Auth. لا تكتب أو تشارك كلمة مرور الأدمن هنا.</p>
+   </div>
+   <div class="panel" style="margin-top:16px">
+    <div class="panel-head"><h2>المديرون الحاليون</h2><span id="adminsCount" class="muted">—</span></div>
+    <div id="adminsList"><div class="empty">اضغط تحديث القائمة لعرض المديرين.</div></div>
+   </div>
+  </section>
   <section class="section" id="page-settings">
    <div class="page-head"><div><h1>الإعدادات</h1><p>إدارة حساب الأدمن والجلسة والاتصال ببيئة الاختبار.</p></div><button id="settingsRefresh" class="secondary">تحديث المعلومات</button></div>
    <div class="cols">
@@ -151,8 +169,8 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 async function api(action,extra={}){const {data:{session}}=await sb.auth.getSession();if(!session)throw Error("انتهت الجلسة؛ سجّل الدخول مرة أخرى.");const {data,error}=await sb.functions.invoke("vortex-admin",{body:{action,...extra},headers:{Authorization:"Bearer "+session.access_token}});if(error){let detail=error.message||"تعذر الاتصال بالخادم";try{const response=error.context;if(response){const payload=await response.clone().json();detail=payload.error||payload.message||detail}}catch{}throw Error(action+" — "+detail)}if(data?.error)throw Error(data.error);return data}
 function status(a){if(!a.active)return ["موقوف","off"];if(a.until&&Date.parse(a.until)<Date.now())return ["منتهي","exp"];return ["نشط",""]}
 function pill(a){const [t,c]=status(a);return '<span class="pill '+c+'">'+t+'</span>'}
-function showPage(name){document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));$("page-"+name).classList.add("active");document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===name));$("crumb").textContent=({overview:"نظرة عامة",accounts:"المشتركون بالحساب",devices:"اشتراكات الأجهزة",codes:"أكواد التفعيل",crashes:"سجل الأعطال",settings:"الإعدادات"})[name];$("sidebar").classList.remove("open")}
-document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>showPage(b.dataset.go));$("menu").onclick=()=>$("sidebar").classList.toggle("open");
+function showPage(name){document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));$("page-"+name).classList.add("active");document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===name));$("crumb").textContent=({overview:"نظرة عامة",accounts:"المشتركون بالحساب",devices:"اشتراكات الأجهزة",codes:"أكواد التفعيل",crashes:"سجل الأعطال",settings:"الإعدادات",admins:"إدارة الأدمن"})[name];$("sidebar").classList.remove("open")}
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{showPage(b.dataset.page);if(b.dataset.page==="admins")loadAdmins()});document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>showPage(b.dataset.go));$("menu").onclick=()=>$("sidebar").classList.toggle("open");
 async function refresh(){
  const results=await Promise.allSettled([api("stats.get"),api("subscribers.list"),api("accounts.list")]);
  const [sr,dr,ar]=results;let failures=[];
@@ -193,6 +211,27 @@ $("loadCrashes").onclick=async()=>{try{const rows=await api("crashes.list",{limi
 $("clearCrashes").onclick=async()=>{if(confirm("مسح سجل أعطال Staging؟")){try{await api("crashes.clear");$("crashes").innerHTML='<div class="empty">تم مسح السجل.</div>'}catch(e){say(e.message)}}};
 $("accountSearch").oninput=renderAccounts;$("deviceSearch").oninput=renderDevices;$("globalSearch").oninput=()=>{const q=$("globalSearch").value.trim();if(!q)return;const aq=cache.accounts.filter(a=>(a.code||"").toLowerCase().includes(q.toLowerCase())||(a.username||"").toLowerCase().includes(q.toLowerCase()));const dq=cache.devices.filter(a=>(a.device_code||"").toLowerCase().includes(q.toLowerCase())||(a.name||"").toLowerCase().includes(q.toLowerCase()));if(aq.length){showPage("accounts");$("accountSearch").value=q;renderAccounts()}else if(dq.length){showPage("devices");$("deviceSearch").value=q;renderDevices()}else{showPage("accounts");$("accountSearch").value=q;renderAccounts();say("لا توجد نتائج مطابقة في الحسابات أو الأجهزة.")}};
 
+async function loadAdmins(){
+ const list=$("adminsList");list.innerHTML='<div class="empty">جارٍ تحميل المديرين...</div>';
+ try{
+  const rows=await api("admins.list");
+  $("adminsCount").textContent=rows.length+" مدير";
+  list.innerHTML=rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th>البريد الإلكتروني</th><th>تاريخ الإضافة</th><th>آخر تسجيل دخول</th></tr></thead><tbody>'+rows.map(a=>'<tr><td>'+esc(a.email)+'</td><td>'+(a.created_at?new Date(a.created_at).toLocaleDateString("ar-EG"):"—")+'</td><td>'+(a.last_sign_in_at?new Date(a.last_sign_in_at).toLocaleString("ar-EG"):"لم يسجل الدخول بعد")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا يوجد مديرون مسجلون.</div>';
+ }catch(e){list.innerHTML='<div class="empty">تعذر تحميل القائمة: '+esc(e.message)+'</div>';say(e.message)}
+}
+$("reloadAdmins").onclick=loadAdmins;
+$("addAdmin").onclick=async()=>{
+ const email=$("newAdminEmail").value.trim().toLowerCase(),name=$("newAdminName").value.trim();
+ if(!email){say("اكتب البريد الإلكتروني للأدمن الجديد.");return}
+ const b=$("addAdmin");b.disabled=true;b.textContent="جارٍ إضافة الأدمن...";
+ try{
+  const result=await api("admins.add",{email,name});
+  $("newAdminEmail").value="";$("newAdminName").value="";
+  say(result.invited?"تم إرسال دعوة الأدمن إلى البريد الإلكتروني.":"تم منح الحساب الموجود صلاحية الأدمن.");
+  await loadAdmins();
+ }catch(e){say("تعذر إضافة الأدمن: "+e.message)}
+ finally{b.disabled=false;b.textContent="إضافة الأدمن وإرسال الدعوة عند الحاجة"}
+};
 async function loadSettingsInfo(){
  try{
   const {data:{user},error}=await sb.auth.getUser();if(error)throw error;
