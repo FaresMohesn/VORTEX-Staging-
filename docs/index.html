@@ -406,7 +406,7 @@ sb.auth.getSession().then(({data})=>{if(data.session){$("login").style.display="
 let installPrompt=null;const installButton=$("installApp");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;installButton.style.display="inline-block"});
 installButton?.addEventListener("click",async()=>{if(!installPrompt){say("من قائمة Chrome اختر إضافة إلى الشاشة الرئيسية أو تثبيت التطبيق.");return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.style.display="none"});
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{}));}
 
 </script>
 </body></html>
