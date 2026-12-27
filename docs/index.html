@@ -64,7 +64,7 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
     <div class="kpi"><div class="kpi-top"><span>إجمالي المستخدمين</span><span class="kpi-icon">♙</span></div><strong id="total">—</strong><div class="kpi-foot">عدد الأجهزة المسجلة في Staging</div></div>
     <div class="kpi"><div class="kpi-top"><span>نشط اليوم</span><span class="kpi-icon">⌁</span></div><strong id="today">—</strong><div class="kpi-foot">نشاط آخر 24 ساعة</div></div>
     <div class="kpi"><div class="kpi-top"><span>نشط الأسبوع</span><span class="kpi-icon">▣</span></div><strong id="week">—</strong><div class="kpi-foot">نشاط آخر 7 أيام</div></div>
-    <div class="kpi"><div class="kpi-top"><span>اشتراكات الإدارة</span><span class="kpi-icon">▤</span></div><strong id="subCount">—</strong><div class="kpi-foot">حسابات + أجهزة في Staging</div></div>
+    <div class="kpi"><div class="kpi-top"><span>أجهزة جديدة اليوم</span><span class="kpi-icon">▤</span></div><strong id="newToday">—</strong><div class="kpi-foot">أول ظهور للأجهزة خلال آخر 24 ساعة</div></div>
    </div>
    <div class="cols">
     <div class="panel"><div class="panel-head"><h2>ملخص نشاط المستخدمين</h2><span>مؤشرات من قاعدة الاختبار</span></div><div class="chart" id="activityChart"></div><div class="muted" style="font-size:11px;margin-top:12px">مقارنة مؤشرات النشاط الحالية، وليست بيانات إيرادات.</div></div>
@@ -128,7 +128,7 @@ function showPage(name){document.querySelectorAll(".section").forEach(x=>x.class
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>showPage(b.dataset.go));$("menu").onclick=()=>$("sidebar").classList.toggle("open");
 async function refresh(){try{
  const [s,subs,accts]=await Promise.all([api("stats.get"),api("subscribers.list"),api("accounts.list")]);cache.devices=subs;cache.accounts=accts;
- $("total").textContent=s.stats.total??0;$("today").textContent=s.stats.active_today??0;$("week").textContent=s.stats.active_week??0;$("subCount").textContent=subs.length+accts.length;
+ $("total").textContent=s.stats.total??0;$("today").textContent=s.stats.active_today??0;$("week").textContent=s.stats.active_week??0;$("newToday").textContent=s.stats.new_today??0;
  const vals=[s.stats.active_today||0,s.stats.active_week||0,s.stats.active_month||0,s.stats.total||0];const max=Math.max(1,...vals);
  $("activityChart").innerHTML=vals.map((v,i)=>'<div class="bar-wrap"><div class="bar" style="height:'+Math.max(4,v/max*90)+'%"></div><small>'+["اليوم","الأسبوع","الشهر","الإجمالي"][i]+'</small></div>').join("");
  const all=subs.length+accts.length;const dist=[["اشتراكات الحسابات",accts.length],["اشتراكات الأجهزة",subs.length],["أجهزة الحسابات",accts.reduce((n,a)=>n+Number(a.devices||0),0)]];
