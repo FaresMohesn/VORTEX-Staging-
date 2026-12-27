@@ -23,7 +23,7 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
 .section{display:none}.section.active{display:block}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}.toolbar input{max-width:330px}.toolbar button{white-space:nowrap}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.field.full{grid-column:1/-1}.form-actions{display:flex;gap:8px;margin-top:15px}.empty{padding:25px;text-align:center;color:var(--muted)}
 #status{position:fixed;bottom:18px;left:18px;max-width:min(420px,90vw);background:#222634;border:1px solid #41475c;border-radius:10px;padding:12px 16px;display:none;z-index:30;box-shadow:0 10px 30px #0008}
 #login{position:fixed;inset:0;z-index:50;background:#090a0f;display:grid;place-items:center;padding:20px}#login .box{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);padding:28px;border-radius:17px}#login h1{margin:0 0 8px}#login p{color:var(--muted);line-height:1.7;font-size:13px}#login .field{margin:15px 0}
-.mobile-menu{display:none}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.item{padding:14px 0;border-bottom:1px solid var(--line);line-height:1.7}.item:last-child{border:0}.item pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0d13;padding:12px;border-radius:8px;color:#aeb4c5;font-size:11px}.mobile-menu{display:none}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}.content{padding:22px}}
 @media(max-width:720px){.layout{grid-template-columns:1fr}aside{position:fixed;z-index:20;inset:0 0 0 auto;width:260px;transform:translateX(105%);transition:.2s;box-shadow:-15px 0 40px #0008}aside.open{transform:translateX(0)}.mobile-menu{display:inline-block}.topbar{padding:0 15px}.content{padding:18px 13px}.page-head{align-items:start;flex-direction:column}.kpis{gap:9px}.kpi{padding:13px;min-height:115px}.kpi strong{font-size:24px}.kpi-top{font-size:11px}.kpi-icon{width:31px;height:31px}.search{width:150px}.topbar .crumb{display:none}.panel{padding:15px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
 </style>
@@ -75,7 +75,7 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
   <section class="section" id="page-accounts">
    <div class="page-head"><div><h1>المشتركون بالحساب</h1><p>تفعيل وإيقاف وتمديد اشتراكات الحسابات التجريبية.</p></div></div>
    <div class="panel">
-    <div class="panel-head"><h2>تفعيل حساب جديد</h2><span>Staging فقط</span></div>
+    <div class="panel-head"><h2>إدارة اشتراك حساب موجود</h2><span>Staging فقط</span></div><p class="muted">أدخل Friend Code موجودًا بالفعل في ملفات المستخدمين؛ هذه الخطوة لا تنشئ حساب Auth جديدًا.</p>
     <div class="form-grid">
      <div class="field"><label>Friend Code</label><input id="friendCode" placeholder="رقم حساب المشترك"></div>
      <div class="field"><label>اسم المشترك / ملاحظة</label><input id="accountName" placeholder="الاسم"></div>
@@ -121,22 +121,30 @@ const $=id=>document.getElementById(id);let cache={accounts:[],devices:[],codes:
 const say=m=>{const e=$("status");e.textContent=m;e.style.display="block";clearTimeout(e.t);e.t=setTimeout(()=>e.style.display="none",4000)};
 const exp=v=>{if(v==="life")return null;const d=new Date();d.setMonth(d.getMonth()+Number(v));d.setHours(23,59,59,0);return d.toISOString()};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function api(action,extra={}){const {data:{session}}=await sb.auth.getSession();if(!session)throw Error("سجّل الدخول أولاً");const {data,error}=await sb.functions.invoke("vortex-admin",{body:{action,...extra},headers:{Authorization:"Bearer "+session.access_token}});if(error)throw error;if(data?.error)throw Error(data.error);return data}
+async function api(action,extra={}){const {data:{session}}=await sb.auth.getSession();if(!session)throw Error("انتهت الجلسة؛ سجّل الدخول مرة أخرى.");const {data,error}=await sb.functions.invoke("vortex-admin",{body:{action,...extra},headers:{Authorization:"Bearer "+session.access_token}});if(error){let detail=error.message||"تعذر الاتصال بالخادم";try{const response=error.context;if(response){const payload=await response.clone().json();detail=payload.error||payload.message||detail}}catch{}throw Error(action+" — "+detail)}if(data?.error)throw Error(data.error);return data}
 function status(a){if(!a.active)return ["موقوف","off"];if(a.until&&Date.parse(a.until)<Date.now())return ["منتهي","exp"];return ["نشط",""]}
 function pill(a){const [t,c]=status(a);return '<span class="pill '+c+'">'+t+'</span>'}
 function showPage(name){document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));$("page-"+name).classList.add("active");document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===name));$("crumb").textContent=({overview:"نظرة عامة",accounts:"المشتركون بالحساب",devices:"اشتراكات الأجهزة",codes:"أكواد التفعيل",crashes:"سجل الأعطال",settings:"الإعدادات"})[name];$("sidebar").classList.remove("open")}
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>showPage(b.dataset.go));$("menu").onclick=()=>$("sidebar").classList.toggle("open");
-async function refresh(){try{
- const [s,subs,accts]=await Promise.all([api("stats.get"),api("subscribers.list"),api("accounts.list")]);cache.devices=subs;cache.accounts=accts;
- $("total").textContent=s.stats.total??0;$("today").textContent=s.stats.active_today??0;$("week").textContent=s.stats.active_week??0;$("newToday").textContent=s.stats.new_today??0;
- const vals=[s.stats.active_today||0,s.stats.active_week||0,s.stats.active_month||0,s.stats.total||0];const max=Math.max(1,...vals);
+async function refresh(){
+ const results=await Promise.allSettled([api("stats.get"),api("subscribers.list"),api("accounts.list")]);
+ const [sr,dr,ar]=results;let failures=[];
+ if(sr.status==="fulfilled"){const s=sr.value;$("total").textContent=s.stats?.total??0;$("today").textContent=s.stats?.active_today??0;$("week").textContent=s.stats?.active_week??0;$("newToday").textContent=s.stats?.new_today??0;
+ const vals=[s.stats?.active_today||0,s.stats?.active_week||0,s.stats?.active_month||0,s.stats?.total||0];const max=Math.max(1,...vals);
  $("activityChart").innerHTML=vals.map((v,i)=>'<div class="bar-wrap"><div class="bar" style="height:'+Math.max(4,v/max*90)+'%"></div><small>'+["اليوم","الأسبوع","الشهر","الإجمالي"][i]+'</small></div>').join("");
+ }else failures.push("الإحصائيات: "+sr.reason.message);
+ if(dr.status==="fulfilled")cache.devices=dr.value;else failures.push("الأجهزة: "+dr.reason.message);
+ if(ar.status==="fulfilled")cache.accounts=ar.value;else failures.push("الحسابات: "+ar.reason.message);
+ const subs=cache.devices,accts=cache.accounts;
+ if(dr.status==="fulfilled"||ar.status==="fulfilled"){
  const all=subs.length+accts.length;const dist=[["اشتراكات الحسابات",accts.length],["اشتراكات الأجهزة",subs.length],["أجهزة الحسابات",accts.reduce((n,a)=>n+Number(a.devices||0),0)]];
  $("distribution").innerHTML=dist.map(([n,v])=>'<div class="break-row"><div class="labels"><span>'+n+'</span><b>'+v+'</b></div><div class="track"><div class="fill" style="width:'+(v?Math.max(4,v/Math.max(1,all)*100):0)+'%"></div></div></div>').join("");
  const recent=[...accts.map(a=>({...a,kind:"حساب",label:a.code})),...subs.map(a=>({...a,kind:"جهاز",label:a.device_code}))].slice(0,6);
  $("recent").innerHTML=recent.length?'<div class="table-wrap"><table class="table"><thead><tr><th>المشترك / الكود</th><th>النوع</th><th>الحالة</th><th>تاريخ الانتهاء</th></tr></thead><tbody>'+recent.map(a=>'<tr><td>'+esc(a.name||a.username||a.label)+'</td><td>'+a.kind+'</td><td>'+pill(a)+'</td><td>'+(a.until?new Date(a.until).toLocaleDateString("ar-EG"):"مدى الحياة")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد اشتراكات في Staging حتى الآن.</div>';
- renderAccounts();renderDevices();say("تم تحديث لوحة المعلومات.");
- }catch(e){say(e.message)}}
+ }
+ renderAccounts();renderDevices();
+ if(failures.length)say("تم تحميل الأجزاء المتاحة. تعذر تحميل: "+failures.join(" | "));else say("تم تحديث لوحة المعلومات.");
+ }
 function renderAccounts(){const q=($("accountSearch")?.value||"").toLowerCase();const rows=cache.accounts.filter(a=>(a.code||"").toLowerCase().includes(q)||(a.username||"").toLowerCase().includes(q));$("accounts").innerHTML=rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th>Friend Code</th><th>الاسم</th><th>الحالة</th><th>الأجهزة</th><th>الانتهاء</th><th>إجراءات</th></tr></thead><tbody>'+rows.map(a=>'<tr><td>'+esc(a.code)+'</td><td>'+esc(a.username)+'</td><td>'+pill(a)+'</td><td>'+a.devices+'/'+a.max_devices+'</td><td>'+(a.until?new Date(a.until).toLocaleDateString("ar-EG"):"مدى الحياة")+'</td><td><div class="row"><button data-at="'+esc(a.code)+'" class="secondary">تبديل الحالة</button><button data-ae="'+esc(a.code)+'">+ شهر</button><button data-al="'+esc(a.code)+'" class="secondary">مدى الحياة</button><button data-ad="'+esc(a.code)+'" class="danger">حذف</button></div></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد حسابات تجريبية.</div>';
  $("accounts").querySelectorAll("[data-at]").forEach(b=>b.onclick=async()=>{const a=cache.accounts.find(x=>x.code===b.dataset.at);await api("accounts.save",{code:a.code,name:a.username,until:a.until,active:!a.active,max_devices:a.max_devices});await refresh()});
  $("accounts").querySelectorAll("[data-ae]").forEach(b=>b.onclick=async()=>{const a=cache.accounts.find(x=>x.code===b.dataset.ae);const d=a.until&&Date.parse(a.until)>Date.now()?new Date(a.until):new Date();d.setMonth(d.getMonth()+1);await api("accounts.save",{code:a.code,name:a.username,until:d.toISOString(),active:true,max_devices:a.max_devices});await refresh()});
@@ -156,7 +164,7 @@ $("makeCode").onclick=async()=>{try{$("codeResult").textContent=await api("codes
 $("loadCodes").onclick=loadCodes;
 $("loadCrashes").onclick=async()=>{try{const rows=await api("crashes.list",{limit:200});$("crashes").innerHTML=rows.length?rows.map(c=>'<div class="item"><b>'+esc(c.where_at)+' · '+esc(c.version)+'</b><p>'+esc(c.message)+'</p><small class="muted">'+esc(c.os)+' · '+new Date(c.created_at).toLocaleString("ar-EG")+'</small><pre>'+esc(c.stack)+'</pre></div>').join(""):'<div class="empty">لا توجد أعطال.</div>'}catch(e){say(e.message)}};
 $("clearCrashes").onclick=async()=>{if(confirm("مسح سجل أعطال Staging؟")){try{await api("crashes.clear");$("crashes").innerHTML='<div class="empty">تم مسح السجل.</div>'}catch(e){say(e.message)}}};
-$("accountSearch").oninput=renderAccounts;$("deviceSearch").oninput=renderDevices;$("globalSearch").oninput=()=>{const q=$("globalSearch").value; if(q){showPage("accounts");$("accountSearch").value=q;renderAccounts()}};
+$("accountSearch").oninput=renderAccounts;$("deviceSearch").oninput=renderDevices;$("globalSearch").oninput=()=>{const q=$("globalSearch").value.trim();if(!q)return;const aq=cache.accounts.filter(a=>(a.code||"").toLowerCase().includes(q.toLowerCase())||(a.username||"").toLowerCase().includes(q.toLowerCase()));const dq=cache.devices.filter(a=>(a.device_code||"").toLowerCase().includes(q.toLowerCase())||(a.name||"").toLowerCase().includes(q.toLowerCase()));if(aq.length){showPage("accounts");$("accountSearch").value=q;renderAccounts()}else if(dq.length){showPage("devices");$("deviceSearch").value=q;renderDevices()}else{showPage("accounts");$("accountSearch").value=q;renderAccounts();say("لا توجد نتائج مطابقة في الحسابات أو الأجهزة.")}};
 $("refreshAll").onclick=refresh;
 $("logout").onclick=async()=>{await sb.auth.signOut();$("login").style.display="grid"};
 $("signin").onclick=async()=>{try{const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;$("login").style.display="none";await refresh()}catch(e){$("loginMsg").textContent=e.message}};
