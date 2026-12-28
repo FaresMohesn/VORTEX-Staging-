@@ -44,7 +44,7 @@ Deno.serve(async(req:Request)=>{
  if(meta.vortex_admin!==true&&meta.vortex_owner!==true&&meta.role!=="admin")return out({message:"الحساب غير مصرح له بدخول الإدارة"},403,origin);
  const perms=Array.isArray(meta.vortex_permissions)?meta.vortex_permissions:[];
  const permissionFor=(a:string):string=>{
-  if(["audit.list","security.sessions","finance.summary","finance.payments.list","finance.payments.create","admins.list","admins.add","admins.update"].includes(a))return "owner";
+  if(["audit.list","security.sessions","sessions.revoke","finance.summary","finance.payments.list","finance.payments.create","admins.list","admins.add","admins.update"].includes(a))return "owner";
   if(a==="stats.get")return "stats";
   if(a==="health.check")return "settings";
   if(a==="bulk.subscriptions")return body.kind==="accounts"?"accounts":"devices";
@@ -64,25 +64,48 @@ Deno.serve(async(req:Request)=>{
  const audit=async(act:string,target:string|null=null,details:any={})=>{await db.from("vortex_admin_audit").insert({actor_id:user.id,actor_email:user.email,action:act,target,details})};
  try {
  if(action==="security.sessions"){
-  if(user.id!==OWNER_ID)return out({message:"هذا القسم متاح لمالك VORTEX فقط"},403,origin);
-  return out({message:"قراءة الجلسات النشطة غير مفعّلة في بيئة الاختبار حتى لا نعرض بيانات غير مؤكدة."},501,origin);
+  const {data,error}=await db.rpc("admin_list_active_auth_sessions");
+  if(error)throw error;
+  return out(data??[],200,origin);
+ }
+ if(action==="sessions.revoke"){
+  const id=String(body.session_id??"");
+  if(!/^[0-9a-f-]{36}$/i.test(id))return out({message:"معرّف الجلسة غير صالح"},400,origin);
+  const {data,error}=await db.rpc("admin_revoke_auth_session",{p_session_id:id});
+  if(error)throw error;
+  await audit("sessions.revoke",id);
+  return out({ok:data===true},200,origin);
  }
  if(action==="finance.summary"){
-  if(user.id!==OWNER_ID)return out({message:"البيانات المالية متاحة لمالك VORTEX فقط"},403,origin);
-  const [{count:accounts,error:ae},{count:devices,error:de}]=await Promise.all([
-   db.from("acct_sub").select("*",{count:"exact",head:true}).eq("active",true),
-   db.from("subscribers").select("*",{count:"exact",head:true}).eq("active",true)
-  ]);
-  if(ae||de)throw ae||de;
-  return out({payments_30d:0,totals_30d:{},active_account_subscriptions:accounts??0,active_device_subscriptions:devices??0},200,origin);
+  const {data,error}=await db.rpc("admin_vortex_finance_summary");
+  if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;
+  return out({payments_30d:Number(row?.payments_30d??0),totals_30d:{EGP:Number(row?.total_egp_30d??0)},active_account_subscriptions:Number(row?.active_account_subscriptions??0),active_device_subscriptions:Number(row?.active_device_subscriptions??0)},200,origin);
  }
  if(action==="finance.payments.list"){
-  if(user.id!==OWNER_ID)return out({message:"البيانات المالية متاحة لمالك VORTEX فقط"},403,origin);
-  return out([],200,origin);
+  const {data,error}=await db.from("vortex_manual_payments").select("id,account_code,device_code,customer_email,plan_months,amount_egp,method,reference,note,paid_at,created_at").order("paid_at",{ascending:false}).limit(500);
+  if(error)throw error;
+  return out((data??[]).map((x:any)=>({...x,amount:x.amount_egp,currency:"EGP"})),200,origin);
  }
  if(action==="finance.payments.create"){
-  if(user.id!==OWNER_ID)return out({message:"البيانات المالية متاحة لمالك VORTEX فقط"},403,origin);
-  return out({message:"تسجيل المدفوعات غير مفعّل في بيئة الاختبار لعدم وجود جدول مالي معتمد."},501,origin);
+  const accountCode=String(body.account_code??"").trim().toUpperCase()||null;
+  const deviceCode=String(body.device_code??"").trim().toUpperCase()||null;
+  const months=Number(body.plan_months);
+  if((accountCode===null)===(deviceCode===null))return out({message:"أدخل كود حساب واحد أو كود جهاز واحد فقط."},400,origin);
+  if(![1,2,3].includes(months))return out({message:"اختار باقة شهر أو شهرين أو 3 شهور."},400,origin);
+  const {data,error}=await db.rpc("admin_record_vortex_payment",{
+   p_account_code:accountCode,p_device_code:deviceCode,
+   p_customer_email:String(body.customer_email??"").trim().toLowerCase().slice(0,180)||null,
+   p_name:String(body.name??"").trim().slice(0,160)||null,
+   p_plan_months:months,p_method:String(body.method??"other"),
+   p_reference:String(body.reference??"").trim().slice(0,120)||null,
+   p_note:String(body.note??"").trim().slice(0,500)||null,
+   p_paid_at:body.paid_at??new Date().toISOString(),p_actor:user.id
+  });
+  if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;
+  await audit("finance.payments.create",accountCode??deviceCode,{plan_months:months,amount_egp:row?.amount_egp,payment_id:row?.payment_id});
+  return out({ok:true,...row},201,origin);
  }
  if(action==="bulk.subscriptions"){
   const kind=String(body.kind??""),ids=Array.isArray(body.ids)?body.ids.slice(0,100):[],active=body.active===true;
