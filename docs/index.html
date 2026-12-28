@@ -167,11 +167,35 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
    <div class="panel" style="margin-top:14px"><div class="panel-head"><h2>أجهزة VORTEX المسجلة بموافقة المستخدم</h2><button class="secondary" id="loadInstallDevices">تحديث الأجهزة المسجلة</button></div><p class="muted">يظهر هنا بريد حساب المشترك المرتبط بالجهاز من بيانات حسابات VORTEX. إذا ارتبط الجهاز بأكثر من حساب فستظهر عناوين البريد المرتبطة به، ولن يظهر كود الجهاز.</p><div id="installDevices" class="empty">اضغط تحديث لعرض الأجهزة المسجلة.</div></div>
   </section>
   <section class="section" id="page-subscriptions">
-   <div class="page-head"><div><h1>مركز الاشتراكات والإيرادات</h1><p>قسم خاص بمالك VORTEX لمتابعة الاشتراكات والمدفوعات المسجلة.</p></div><button class="secondary" id="refreshSubscriptions">تحديث</button></div>
-   <div class="kpis"><div class="kpi"><div class="kpi-top">تنتهي خلال 7 أيام</div><strong id="expiringCount">—</strong></div><div class="kpi"><div class="kpi-top">منتهية</div><strong id="expiredCount">—</strong></div><div class="kpi"><div class="kpi-top">موقوفة</div><strong id="pausedCount">—</strong></div><div class="kpi"><div class="kpi-top">إجمالي السجلات</div><strong id="subscriptionCount">—</strong></div></div>
-<div class="field"><label>كود الحساب (اختياري)</label><input id="paymentAccountCode" maxlength="6" placeholder="6 أحرف"></div><div class="field"><label>كود الجهاز (اختياري)</label><input id="paymentDeviceCode" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX"></div><div class="field"><label>بريد المشترك (اختياري)</label><input id="paymentEmail" type="email"></div><div class="field"><label>اسم المشترك (اختياري)</label><input id="paymentName" maxlength="160"></div><div class="field"><label>الباقة</label><select id="paymentPlan"><option value="1">شهر واحد — 50 جنيه</option><option value="2">شهران — 100 جنيه</option><option value="3">3 شهور — 130 جنيه</option></select><small id="paymentPricePreview" class="muted">قيمة الباقة: 50 جنيه مصري</small></div><div class="field"><label>طريقة الدفع</label><select id="paymentMethod"><option value="cash">نقدًا</option><option value="instapay">إنستاباي</option><option value="vodafone_cash">فودافون كاش</option><option value="bank_transfer">تحويل بنكي</option><option value="other">أخرى</option></select></div><div class="field"><label>مرجع العملية</label><input id="paymentReference" maxlength="120"></div><div class="field"><label>تاريخ الدفع</label><input id="paymentDate" type="datetime-local"></div><div class="field full"><label>ملاحظة</label><input id="paymentNote" maxlength="500"></div>
-  </section>
-  <section class="section" id="page-analytics">
+ <div class="page-head"><div><h1>مركز الاشتراكات والإيرادات</h1><p>قسم خاص بمالك VORTEX لمتابعة الاشتراكات والمدفوعات المسجلة يدويًا.</p></div><button class="secondary" id="refreshSubscriptions">تحديث</button></div>
+ <div class="kpis">
+  <div class="kpi"><div class="kpi-top">تنتهي خلال 7 أيام</div><strong id="expiringCount">—</strong></div>
+  <div class="kpi"><div class="kpi-top">منتهية</div><strong id="expiredCount">—</strong></div>
+  <div class="kpi"><div class="kpi-top">موقوفة</div><strong id="pausedCount">—</strong></div>
+  <div class="kpi"><div class="kpi-top">إجمالي السجلات</div><strong id="subscriptionCount">—</strong></div>
+ </div>
+ <div class="panel"><div id="subscriptionsList"></div><p class="muted">تعرض الصفحة الاشتراكات المسجلة في Staging فقط. تسجيل الدفعة هنا يدوي ولا يعني تحصيلًا إلكترونيًا.</p></div>
+ <div class="panel" style="margin-top:16px">
+  <h2>ملخص الإيرادات — خاص بمالك VORTEX</h2>
+  <p class="muted">المبالغ المسجلة يدويًا فقط؛ لا يتم تخمين مدفوعات غير مسجلة.</p>
+  <div id="financeSummary" class="kpis"></div>
+  <h3 style="margin-top:18px">تسجيل دفعة وتفعيل اشتراك</h3>
+  <div class="form-grid">
+   <div class="field"><label>كود الحساب (اختياري)</label><input id="paymentAccountCode" maxlength="6" placeholder="كود حساب من 6 أحرف"></div>
+   <div class="field"><label>كود الجهاز (اختياري)</label><input id="paymentDeviceCode" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX"></div>
+   <div class="field"><label>بريد المشترك (اختياري)</label><input id="paymentEmail" type="email"></div>
+   <div class="field"><label>اسم المشترك (اختياري)</label><input id="paymentName" maxlength="160"></div>
+   <div class="field"><label>الباقة</label><select id="paymentPlan"><option value="1">شهر واحد — 50 جنيه</option><option value="2">شهران — 100 جنيه</option><option value="3">3 شهور — 130 جنيه</option></select><small id="paymentPricePreview" class="muted">قيمة الباقة: 50 جنيه مصري</small></div>
+   <div class="field"><label>طريقة الدفع</label><select id="paymentMethod"><option value="cash">نقدًا</option><option value="instapay">إنستاباي</option><option value="vodafone_cash">فودافون كاش</option><option value="bank_transfer">تحويل بنكي</option><option value="other">أخرى</option></select></div>
+   <div class="field"><label>مرجع العملية</label><input id="paymentReference" maxlength="120"></div>
+   <div class="field"><label>تاريخ الدفع</label><input id="paymentDate" type="datetime-local"></div>
+   <div class="field full"><label>ملاحظة</label><input id="paymentNote" maxlength="500"></div>
+  </div>
+  <div class="form-actions"><button id="savePayment">تسجيل الدفعة وتفعيل الاشتراك</button></div>
+  <div id="paymentsList" style="margin-top:16px"></div>
+ </div>
+</section>
+<section class="section" id="page-analytics">
    <div class="page-head"><div><h1>التحليلات المتقدمة</h1><p>مؤشرات الاستخدام حسب الإصدار والنشاط؛ لا يتم جمع الدولة أو عنوان IP.</p></div><button class="secondary" id="refreshAnalytics">تحديث التحليلات</button></div>
    <div class="cols"><div class="panel"><h2>أكثر الإصدارات ظهورًا</h2><div id="versionAnalytics"></div></div><div class="panel"><h2>الموقع الجغرافي</h2><div class="empty">غير مُجمّع احتراماً للخصوصية؛ لا يرسل البرنامج الدولة أو عنوان IP.</div></div></div>
    <div class="panel"><h2>مؤشرات النشاط</h2><p class="muted">تعتمد على سجلات installs المتاحة (الإصدار والدولة ووقت أول/آخر ظهور). لا تعرض إيرادات أو احتفاظًا طويل الأجل ما لم يتم جمع بياناته من التطبيق.</p><div id="analyticsSummary"></div></div>
