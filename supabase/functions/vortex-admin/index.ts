@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-const ORIGINS = new Set(["https://faresmohesn.github.io"]);
+const ORIGINS = new Set(["https://faresmohesn.github.io","https://mokaoneuwozufakrcjnp.supabase.co"]);
 const cors = (origin:string) => ({
  "Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",
  "Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info",
