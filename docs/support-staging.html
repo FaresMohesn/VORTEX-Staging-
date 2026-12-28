@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b12"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://mokaoneuwozufakrcjnp.supabase.co; form-action 'self'; base-uri 'none'; img-src 'self' data:">
+<title>مركز دعم VORTEX — Staging</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#251746 0,#0a0c14 48%);color:#f4f5fb;font:15px Tahoma,Arial,sans-serif;display:grid;place-items:center;padding:22px}.wrap{width:min(100%,720px)}.brand{font-weight:900;letter-spacing:3px;color:#b89aff;margin:0 0 14px 4px}.card{background:#121622ef;border:1px solid #343449;border-radius:24px;padding:26px;box-shadow:0 24px 90px #0008;margin-bottom:18px}h1{font-size:27px;margin:0 0 9px}h2{font-size:20px;margin:0 0 8px}.muted{color:#a7aec1;line-height:1.8;margin:0 0 20px}.field{margin:14px 0}.field label{display:block;color:#d9dced;margin-bottom:8px}.field input,.field select,.field textarea{width:100%;border:1px solid #373d50;border-radius:13px;background:#0a0d16;color:#fff;padding:13px;font:inherit;outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:#a78bfa;box-shadow:0 0 0 3px #a78bfa22}.field textarea{min-height:145px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}button{width:100%;border:0;border-radius:13px;background:linear-gradient(120deg,#8b5cf6,#6840c7);color:white;font:inherit;font-weight:800;padding:14px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.secondary{background:#252b3a;border:1px solid #3b4257}.msg{display:none;margin-top:14px;padding:13px;border-radius:13px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}.ok{display:block;background:#12352c;color:#b5f5d7}.bad{display:block;background:#421f2a;color:#fecdd3}.trap{position:absolute;left:-10000px;opacity:0}.foot{font-size:12px;color:#778096;text-align:center;margin-top:8px}.thread-item{background:#0a0d16;border:1px solid #373d50;border-radius:12px;padding:13px;margin:12px 0;line-height:1.85}.thread-item p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}.token{direction:ltr;text-align:left;user-select:all;font-family:Consolas,monospace;word-break:break-all;color:#e3d8ff}.status{display:inline-block;padding:5px 10px;border-radius:99px;background:#252b3a;color:#d7c8ff;font-size:12px;margin:7px 0}@media(max-width:540px){.card{padding:19px}h1{font-size:23px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main class="wrap">
+<div class="brand">VORTEX</div>
+<section class="card">
+<h1>مركز الدعم والمساعدة</h1><p class="muted">ابعت طلب المساعدة أو الشكوى أو المشكلة الفنية. الطلب هيوصل إلى لوحة إدارة VORTEX التجريبية، وهتاخد رقم تذكرة ورمز متابعة خاص بيك.</p>
+<form id="ticketForm">
+<div class="field"><label for="category">نوع الطلب</label><select id="category" required><option value="support">طلب مساعدة</option><option value="complaint">شكوى</option><option value="bug">مشكلة فنية</option><option value="report">تقرير</option><option value="suggestion">اقتراح</option></select></div>
+<div class="field"><label for="subject">عنوان الطلب</label><input id="subject" maxlength="140" required placeholder="مثال: زر الفحص لا يعمل"></div>
+<div class="grid"><div class="field"><label for="requester">البريد الإلكتروني (اختياري)</label><input id="requester" type="email" maxlength="180" autocomplete="email" placeholder="name@example.com"></div><div class="field"><label for="whatsapp">واتساب (اختياري)</label><input id="whatsapp" type="tel" maxlength="24" placeholder="+201xxxxxxxxx"></div></div>
+<div class="field"><label for="body">تفاصيل الطلب</label><textarea id="body" minlength="10" maxlength="6000" required placeholder="اشرح المشكلة والخطوات اللي حصلت قبلها..."></textarea></div>
+<div class="trap" aria-hidden="true"><label for="website">اترك هذا الحقل فارغًا</label><input id="website" tabindex="-1" autocomplete="off"></div>
+<button id="send" type="submit">إرسال طلب الدعم</button><div id="sendMsg" class="msg" role="status" aria-live="polite"></div>
+</form></section>
+<section class="card">
+<h2>متابعة تذكرة موجودة</h2><p class="muted">اكتب رقم التذكرة ورمز المتابعة السري الذي ظهر بعد الإرسال. احتفظ بالرمز ولا تشاركه مع أي شخص.</p>
+<div class="grid"><div class="field"><label for="trackId">رقم التذكرة</label><input id="trackId" inputmode="numeric" placeholder="مثال: 125"></div><div class="field"><label for="trackToken">رمز المتابعة السري</label><input id="trackToken" maxlength="64" autocomplete="off" placeholder="64 حرفًا ورقمًا"></div></div>
+<button id="loadTicket" type="button" class="secondary">عرض التذكرة والردود</button><div id="trackMsg" class="msg" role="status" aria-live="polite"></div>
+<div id="replyPanel" hidden><div id="ticketThread"></div><div class="field"><label for="followReply">ردك على الدعم</label><textarea id="followReply" minlength="2" maxlength="6000" placeholder="اكتب أي تفاصيل إضافية..."></textarea></div><button id="sendReply" type="button">إرسال الرد</button></div>
+</section>
+<div class="foot">VORTEX Support · Staging · لا ترسل كلمات المرور أو رموز تسجيل الدخول داخل التذكرة.</div>
+</main>
+<script>
+'use strict';
+const API='https://mokaoneuwozufakrcjnp.supabase.co/functions/v1/vortex-admin';
+const API_KEY='sb_publishable_hHVXoKrLeug-UeQ3-cpgGg_mptz17MN';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let currentTicket=null;
+async function api(payload){
+ const r=await fetch(API,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json','apikey':API_KEY},body:JSON.stringify(payload)});
+ let data={};try{data=await r.json()}catch{}
+ if(!r.ok)throw new Error(data.message||('تعذر الاتصال بالخادم (HTTP '+r.status+')'));
+ return data;
+}
+$('ticketForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!$('ticketForm').reportValidity())return;
+ const b=$('send'),m=$('sendMsg');b.disabled=true;b.textContent='جارٍ إرسال الطلب...';m.className='msg';m.textContent='';
+ try{
+  const data=await api({action:'tickets.create',category:$('category').value,subject:$('subject').value.trim(),requester:$('requester').value.trim().toLowerCase(),whatsapp:$('whatsapp').value.trim(),body:$('body').value.trim(),website:$('website').value});
+  if(!data.ticket_id||!data.access_token)throw new Error('الخادم لم يرجع بيانات متابعة صالحة.');
+  m.className='msg ok';m.textContent='تم استلام طلبك بنجاح.\nرقم التذكرة: #'+data.ticket_id+'\nرمز المتابعة السري:';
+  const token=document.createElement('div');token.className='token';token.textContent=data.access_token;m.appendChild(token);
+  $('trackId').value=String(data.ticket_id);$('trackToken').value=data.access_token;currentTicket={ticket_id:data.ticket_id,access_token:data.access_token};$('ticketForm').reset();
+ }catch(err){m.className='msg bad';m.textContent=err.message||'حدث خطأ أثناء الإرسال.';}
+ finally{b.disabled=false;b.textContent='إرسال طلب الدعم';}
+});
+function renderTicket(data){
+ const t=data.ticket,cats={support:'طلب مساعدة',complaint:'شكوى',bug:'مشكلة فنية',report:'تقرير',suggestion:'اقتراح'},states={open:'مفتوحة',in_progress:'قيد العمل',resolved:'تم الحل',closed:'مغلقة'};
+ let html='<div class="thread-item"><b>#'+esc(t.id)+' · '+esc(cats[t.category]||t.category)+'</b><div class="status">'+esc(states[t.status]||t.status)+'</div><div><b>'+esc(t.subject)+'</b></div><p>'+esc(t.message)+'</p></div>';
+ for(const r of (data.replies||[])){html+='<div class="thread-item"><b>'+(r.author_type==='admin'?'فريق VORTEX':'أنت')+'</b><small class="muted"> · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</small><p>'+esc(r.message)+'</p></div>';}
+ if(!(data.replies||[]).length)html+='<p class="muted">لسه مفيش ردود على التذكرة.</p>';
+ $('ticketThread').innerHTML=html;$('replyPanel').hidden=false;
+}
+async function loadTicket(){
+ const id=Number($('trackId').value),token=$('trackToken').value.trim().toLowerCase(),m=$('trackMsg'),b=$('loadTicket');
+ if(!Number.isSafeInteger(id)||id<1||!/^[a-f0-9]{64}$/.test(token)){m.className='msg bad';m.textContent='أدخل رقم التذكرة ورمز المتابعة الصحيح.';return;}
+ b.disabled=true;b.textContent='جارٍ تحميل التذكرة...';m.className='msg';m.textContent='';$('replyPanel').hidden=true;
+ try{const data=await api({action:'tickets.public.get',ticket_id:id,access_token:token});currentTicket={ticket_id:id,access_token:token};renderTicket(data);m.className='msg ok';m.textContent='تم تحميل التذكرة والردود.';}
+ catch(err){m.className='msg bad';m.textContent=err.message||'تعذر تحميل التذكرة.';}
+ finally{b.disabled=false;b.textContent='عرض التذكرة والردود';}
+}
+$('loadTicket').addEventListener('click',loadTicket);
+$('sendReply').addEventListener('click',async()=>{
+ if(!currentTicket)return;const message=$('followReply').value.trim(),m=$('trackMsg'),b=$('sendReply');
+ if(message.length<2){m.className='msg bad';m.textContent='اكتب ردًا قبل الإرسال.';return;}
+ b.disabled=true;b.textContent='جارٍ إرسال الرد...';
+ try{await api({action:'tickets.public.reply',...currentTicket,message});$('followReply').value='';await loadTicket();m.className='msg ok';m.textContent='تم إرسال ردك بنجاح.';}
+ catch(err){m.className='msg bad';m.textContent=err.message||'تعذر إرسال الرد.';}
+ finally{b.disabled=false;b.textContent='إرسال الرد';}
+});
+</script>
+</body></html>
