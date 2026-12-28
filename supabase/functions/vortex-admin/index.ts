@@ -7,7 +7,6 @@ const cors = (origin:string) => ({
 });
 const out=(body:unknown,status:number,origin:string)=>new Response(JSON.stringify(body),{status,headers:cors(origin)});
 const OWNER_ID="703a8d69-f284-4b4b-9ce5-6a0028fae2c0";
-const ticketRate=new Map<string,{startedAt:number,count:number}>();
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")??"";
  if(req.method==="OPTIONS") return ORIGINS.has(origin)?new Response(null,{status:204,headers:cors(origin)}):new Response("Origin not allowed",{status:403});
@@ -179,11 +178,11 @@ Deno.serve(async(req:Request)=>{
  }
  if(action==="health.check"){const [{count:installs,error:e1},{count:crashes,error:e2},{count:auditCount,error:e3}]=await Promise.all([db.from("installs").select("*",{count:"exact",head:true}),db.from("crashlog").select("*",{count:"exact",head:true}),db.from("vortex_admin_audit").select("*",{count:"exact",head:true})]);if(e1||e2||e3)throw e1||e2||e3;return out({database:true,installs:installs??0,crashes:crashes??0,audit_events:auditCount??0,checked_at:new Date().toISOString()},200,origin);}
  if(action==="smartguard.list"||action==="smartguard.get"){
-  const {data,error}=await db.from("vortex_update_events").select("release_id,event_type,from_version,to_version,error_code,created_at").gte("created_at",new Date(Date.now()-86400000).toISOString()).order("created_at",{ascending:false}).limit(2000);
+  const {data,error}=await db.from("vortex_update_events").select("release_id,device_hash,event_type,from_version,to_version,error_code,created_at").gte("created_at",new Date(Date.now()-86400000).toISOString()).order("created_at",{ascending:false}).limit(2000);
   if(error)throw error;
   const rows=data??[],count=(k:string)=>rows.filter((x:any)=>String(x.event_type).toLowerCase().includes(k)).length;
   const items=rows.map((x:any)=>({release_id:x.release_id,event_type:x.event_type,from_version:x.from_version,to_version:x.to_version,error_code:x.error_code,created_at:x.created_at}));
-  return out({devices:new Set(rows.map((x:any)=>x.release_id).filter(Boolean)).size,events:rows.length,downloads:count("download_succeeded"),installs:count("install_succeeded"),failures:count("failed"),rollbacks:count("rollback"),items},200,origin);
+  return out({devices:new Set(rows.map((x:any)=>x.device_hash).filter(Boolean)).size,events:rows.length,downloads:count("download_succeeded"),installs:count("install_succeeded"),failures:count("failed"),rollbacks:count("rollback"),items},200,origin);
  }
  if(action==="releases.list"){
   const [{data:rows,error:re},{count:installs,error:ie},{data:crashes,error:ce}]=await Promise.all([
