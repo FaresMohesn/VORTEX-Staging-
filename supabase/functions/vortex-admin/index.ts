@@ -164,16 +164,27 @@ Deno.serve(async(req:Request)=>{
  }
  if(action==="accounts.save"){
   let id=String(body.user_id??body.code??"").trim();
+  if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(id)){
+   const row={account_code:id,customer_email:String(body.email??"").trim().toLowerCase().slice(0,180)||null,name:String(body.name??"").slice(0,160)||null,until:body.until??null,active:body.active!==false,max_devices:Math.max(1,Math.min(20,Number(body.max_devices)||2)),updated_at:new Date().toISOString()};
+   const {error}=await db.from("vortex_account_subscriptions").upsert(row,{onConflict:"account_code"});if(error)throw error;
+   await audit("accounts.save",id,{active:row.active,until:row.until,max_devices:row.max_devices});
+   return out({ok:true,account_code:id},200,origin);
+  }
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){
    const {data:p,error:lookupError}=await db.from("pubprofile").select("user_id").eq("friend_code",id).maybeSingle();
    if(lookupError)throw lookupError;
-   if(!p?.user_id)return out({message:"Friend Code غير موجود في ملفات مستخدمي الإنتاج"},404,origin);
+   if(!p?.user_id)return out({message:"Friend Code أو Account Code غير موجود."},404,origin);
    id=p.user_id;
   }
   const row={user_id:id,name:String(body.name??"").slice(0,160)||null,until:body.until??null,active:body.active!==false,max_devices:Math.max(1,Math.min(20,Number(body.max_devices)||2)),updated_at:new Date().toISOString()};
   const {error}=await db.from("acct_sub").upsert(row,{onConflict:"user_id"});if(error)throw error;await audit("accounts.save",id);return out({ok:true,user_id:id},200,origin);
  }
- if(action==="accounts.delete"){const id=String(body.code??"");const {error}=await db.from("acct_sub").delete().eq("user_id",id);if(error)throw error;await audit("accounts.delete",id);return out({ok:true},200,origin);}
+ if(action==="accounts.delete"){
+  const id=String(body.code??"").trim();
+  if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(id)){const {error}=await db.from("vortex_account_subscriptions").delete().eq("account_code",id);if(error)throw error;}
+  else {const {error}=await db.from("acct_sub").delete().eq("user_id",id);if(error)throw error;}
+  await audit("accounts.delete",id);return out({ok:true},200,origin);
+ }
  if(action==="subscribers.save"){const id=String(body.code??body.device_code??"");if(!id)return out({message:"كود الجهاز مطلوب"},400,origin);const {error}=await db.from("subscribers").upsert({device_code:id,name:String(body.name??"").slice(0,160)||null,until:body.until??null,active:body.active!==false,note:body.note??null},{onConflict:"device_code"});if(error)throw error;await audit("subscribers.save",id);return out({ok:true},200,origin);}
  if(action==="subscribers.delete"){const id=String(body.code??body.device_code??"");const {error}=await db.from("subscribers").delete().eq("device_code",id);if(error)throw error;await audit("subscribers.delete",id);return out({ok:true},200,origin);}
  if(action==="codes.list"){const {data,error}=await db.from("codes").select("*").order("created_at",{ascending:false}).limit(1000);if(error)throw error;return out(data??[],200,origin);}
