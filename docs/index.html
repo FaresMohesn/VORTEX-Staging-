@@ -445,7 +445,6 @@ async function renderSubscriptions(){
  if($("subscriptionCount"))$("subscriptionCount").textContent=all.length;
  const rows=all.filter(x=>!x.active||(x.until&&Date.parse(x.until)-now<=week)).sort((a,b)=>Date.parse(a.until||"9999")-Date.parse(b.until||"9999"));
  if($("subscriptionsList"))$("subscriptionsList").innerHTML=rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th>النوع</th><th>الكود</th><th>الاسم</th><th>الحالة</th><th>الانتهاء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x._kind+'</td><td>'+esc(x._code)+'</td><td>'+esc(x.username||x.name||"—")+'</td><td>'+pill(x)+'</td><td>'+(x.until?new Date(x.until).toLocaleDateString("ar-EG"):"مدى الحياة")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد اشتراكات منتهية أو قريبة من الانتهاء أو موقوفة.</div>';
-}
 
  if(isOwner()){
   try{
