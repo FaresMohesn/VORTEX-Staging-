@@ -18,7 +18,7 @@ Deno.serve(async(req:Request)=>{
  const action=String(body.action??"");
  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  if(action==="tickets.create"){
-  // Public intake: honeypot + validation + hashed fingerprint + database-backed rate limit.
+  // Public intake: one-time secret tracker token, stored only as SHA-256 hash.
   if(String(body.website??"").trim())return out({ok:true},200,origin);
   const category=String(body.category??"support").trim();
   const subject=String(body.subject??"").trim().slice(0,140);
@@ -32,9 +32,46 @@ Deno.serve(async(req:Request)=>{
   const agent=(req.headers.get("user-agent")||"").slice(0,180);
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(origin+"|"+ip+"|"+agent));
   const fingerprint=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
-  const {data,error}=await db.rpc("create_vortex_public_ticket",{p_fingerprint:fingerprint,p_category:category,p_subject:subject,p_message:message,p_requester:requester||null,p_whatsapp:whatsapp||null});
+  const tokenBytes=crypto.getRandomValues(new Uint8Array(32));
+  const accessToken=Array.from(tokenBytes,x=>x.toString(16).padStart(2,"0")).join("");
+  const tokenDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(accessToken));
+  const tokenHash=Array.from(new Uint8Array(tokenDigest),x=>x.toString(16).padStart(2,"0")).join("");
+  const {data,error}=await db.rpc("create_vortex_public_ticket",{
+   p_fingerprint:fingerprint,p_category:category,p_subject:subject,p_message:message,
+   p_requester:requester||null,p_whatsapp:whatsapp||null,p_token_hash:tokenHash
+  });
   if(error){const detail=[error.message,error.details,error.hint,error.code].filter(Boolean).join(" ");if(detail.includes("rate_limited"))return out({message:"وصلت للحد المؤقت لإرسال الطلبات. جرّب بعد قليل."},429,origin);console.error("public ticket intake rejected",detail.slice(0,180));return out({message:"تعذر استلام التذكرة. راجع البيانات وحاول مرة أخرى."},400,origin);}
-  return out({ok:true,ticket_id:data},201,origin);
+  return out({ok:true,ticket_id:data,access_token:accessToken},201,origin);
+ }
+ if(action==="tickets.public.get"||action==="tickets.public.reply"){
+  const id=Number(body.ticket_id),accessToken=String(body.access_token??"").trim();
+  if(!Number.isSafeInteger(id)||id<1||!/^[a-f0-9]{64}$/i.test(accessToken))return out({message:"رقم التذكرة أو رمز المتابعة غير صحيح."},400,origin);
+  const td=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(accessToken.toLowerCase()));
+  const tokenHash=Array.from(new Uint8Array(td),x=>x.toString(16).padStart(2,"0")).join("");
+  const {data:ticket,error:ticketError}=await db.from("vortex_support_tickets")
+   .select("id,subject,message,category,status,priority,created_at,updated_at")
+   .eq("id",id).eq("public_token_hash",tokenHash).maybeSingle();
+  if(ticketError)throw ticketError;
+  if(!ticket)return out({message:"لم يتم العثور على التذكرة. تأكد من الرقم ورمز المتابعة."},404,origin);
+  if(action==="tickets.public.get"){
+   const {data:replies,error}=await db.from("vortex_support_replies")
+    .select("id,author_type,message,created_at").eq("ticket_id",id).order("created_at",{ascending:true}).limit(200);
+   if(error)throw error;
+   return out({ticket,replies:replies??[]},200,origin);
+  }
+  const message=String(body.message??"").trim().slice(0,6000);
+  if(message.length<2)return out({message:"اكتب ردًا لا يقل عن حرفين."},400,origin);
+  if(ticket.status==="closed")return out({message:"التذكرة مغلقة. افتح تذكرة جديدة لطلب مساعدة إضافية."},409,origin);
+  const {data:limited,error:limitError}=await db.rpc("consume_vortex_client_rate",{p_fingerprint:tokenHash});
+  if(limitError)throw limitError;
+  if(limited!==true)return out({message:"أرسلت ردودًا كثيرة في وقت قصير. حاول بعد قليل."},429,origin);
+  const {error:insertError}=await db.from("vortex_support_replies").insert({ticket_id:id,author_type:"customer",message});
+  if(insertError)throw insertError;
+  const patch:any={updated_at:new Date().toISOString()};
+  if(ticket.status==="resolved")patch.status="open";
+  const {error:updateError}=await db.from("vortex_support_tickets").update(patch).eq("id",id);
+  if(updateError)throw updateError;
+  return out({ok:true},201,origin);
  }
  if(!token)return out({message:"يلزم تسجيل الدخول"},401,origin);
  const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -203,6 +240,28 @@ Deno.serve(async(req:Request)=>{
  if(action==="bans.delete"||action==="bans.unban"){const {error}=await db.from("vortex_device_bans").update({active:false}).eq("id",Number(body.id));if(error)throw error;await audit("bans.unban",String(body.id));return out({ok:true},200,origin);}
  if(action==="flags.list"){const {data,error}=await db.from("vortex_feature_flags").select("*").order("key");if(error)throw error;return out(data??[],200,origin);}
  if(action==="flags.save"){const key=String(body.key??"").trim();if(!/^[a-z0-9_]{2,64}$/i.test(key))return out({message:"مفتاح الميزة غير صالح"},400,origin);const {error}=await db.from("vortex_feature_flags").upsert({key,label:String(body.label??key).slice(0,100),description:String(body.description??"").slice(0,500),enabled:body.enabled===true,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:"key"});if(error)throw error;await audit("flags.save",key);return out({ok:true},200,origin);}
+ if(action==="tickets.thread"){
+  const id=Number(body.id);
+  if(!Number.isSafeInteger(id)||id<1)return out({message:"رقم التذكرة غير صالح"},400,origin);
+  const {data,error}=await db.from("vortex_support_replies").select("id,author_type,message,created_at,actor_id").eq("ticket_id",id).order("created_at",{ascending:true}).limit(200);
+  if(error)throw error;
+  return out(data??[],200,origin);
+ }
+ if(action==="tickets.reply"){
+  const id=Number(body.id),message=String(body.message??"").trim().slice(0,6000);
+  if(!Number.isSafeInteger(id)||id<1||message.length<2)return out({message:"رقم التذكرة أو الرد غير صالح"},400,origin);
+  const {data:ticket,error:ticketError}=await db.from("vortex_support_tickets").select("id,status").eq("id",id).maybeSingle();
+  if(ticketError)throw ticketError;
+  if(!ticket)return out({message:"التذكرة غير موجودة"},404,origin);
+  const {error:insertError}=await db.from("vortex_support_replies").insert({ticket_id:id,author_type:"admin",message,actor_id:user.id});
+  if(insertError)throw insertError;
+  const patch:any={updated_at:new Date().toISOString()};
+  if(ticket.status==="open")patch.status="in_progress";
+  const {error:updateError}=await db.from("vortex_support_tickets").update(patch).eq("id",id);
+  if(updateError)throw updateError;
+  await audit("tickets.reply",String(id),{message_length:message.length});
+  return out({ok:true},201,origin);
+ }
  if(action==="tickets.list"){const {data,error}=await db.from("vortex_support_tickets").select("id,subject,message,requester,whatsapp,category,priority,status,assigned_to,created_at,updated_at").order("created_at",{ascending:false}).limit(500);if(error)throw error;return out((data??[]).map((x:any)=>({...x,body:x.message,category:x.category??"support"})),200,origin);}
  if(action==="tickets.save"||action==="tickets.update"){const id=Number(body.id);const patch:any={updated_at:new Date().toISOString()};if(["open","in_progress","resolved","closed"].includes(body.status))patch.status=body.status;if(["low","normal","high","urgent"].includes(body.priority))patch.priority=body.priority;if(body.assigned_to!==undefined)patch.assigned_to=String(body.assigned_to).slice(0,180)||null;const {error}=await db.from("vortex_support_tickets").update(patch).eq("id",id);if(error)throw error;await audit("tickets.update",String(id),patch);return out({ok:true},200,origin);}
  if(action==="tickets.delete"){const id=Number(body.id);if(!Number.isSafeInteger(id)||id<=0)return out({message:"رقم التذكرة غير صالح"},400,origin);const {data:ticket,error:readError}=await db.from("vortex_support_tickets").select("id,status,subject").eq("id",id).maybeSingle();if(readError)throw readError;if(!ticket)return out({message:"التذكرة غير موجودة"},404,origin);if(ticket.status!=="resolved")return out({message:"يمكن حذف التذاكر التي تم حلها فقط"},409,origin);const {error}=await db.from("vortex_support_tickets").delete().eq("id",id);if(error)throw error;await audit("tickets.delete",String(id),{subject:ticket.subject});return out({ok:true},200,origin);}
