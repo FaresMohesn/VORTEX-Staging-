@@ -405,7 +405,7 @@ $("backupExport").addEventListener("click",()=>{$("backupInfo").textContent="ت�
 $("refreshAll").onclick=refresh;
 
 $("logout").onclick=async()=>{await sb.auth.signOut();$("login").style.display="grid"};
-$("signin").onclick=async()=>{try{const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;$("login").style.display="none";await applyRoleAccess();await loadSettingsInfo();await refresh()}catch(e){$("loginMsg").textContent=e.message}};
+$("signin").onclick=async()=>{try{const {data,error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;const user=data&&data.user;if(user?.app_metadata?.vortex_admin!==true&&user?.app_metadata?.vortex_owner!==true){await sb.auth.signOut();throw new Error("تم التحقق من كلمة المرور، لكن الحساب غير مُفعّل كمدير في بيئة Staging. إنشاء حساب اختبار لا يمنح صلاحية الإدارة تلقائيًا. يجب على مالك المشروع تفعيل الصلاحية من جهة موثوقة.");}$("login").style.display="none";await applyRoleAccess();await loadSettingsInfo();await refresh()}catch(e){$("loginMsg").textContent=e.message}};
 $("signup").onclick=async()=>{try{const {error}=await sb.auth.signUp({email:$("email").value,password:$("password").value});if(error)throw error;$("loginMsg").textContent="تم إنشاء الحساب. قد تحتاج تأكيد البريد قبل تسجيل الدخول."}catch(e){$("loginMsg").textContent=e.message}};
 sb.auth.getSession().then(({data})=>{if(data.session){$("login").style.display="none";applyRoleAccess();loadSettingsInfo();refresh()}});
 let installPrompt=null;const installButton=$("installApp");
