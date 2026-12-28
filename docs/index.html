@@ -425,7 +425,7 @@ function renderNotifications(){
  const host=$("notificationsList");if(!host)return;
  host.innerHTML=items.length?items.map(x=>'<div class="item"><span class="pill '+(x.level==="danger"?"off":"exp")+'">'+(x.level==="danger"?"عاجل":"تنبيه")+'</span> <b>'+esc(x.title)+'</b><div class="muted">'+esc(x.detail)+'</div></div>').join(""):'<div class="empty">لا توجد تنبيهات اشتراكات حاليًا. هذه التنبيهات داخل اللوحة فقط.</div>';
 }
-function renderSubscriptions(){
+async function renderSubscriptions(){
  const all=[...cache.accounts.map(x=>({...x,_kind:"حساب",_code:x.code})),...cache.devices.map(x=>({...x,_kind:"جهاز",_code:x.device_code}))],now=Date.now(),week=7*86400000;
  const expiring=all.filter(x=>x.active&&x.until&&Date.parse(x.until)>=now&&Date.parse(x.until)-now<=week),expired=all.filter(x=>x.until&&Date.parse(x.until)<now),paused=all.filter(x=>!x.active);
  if($("expiringCount"))$("expiringCount").textContent=expiring.length;
@@ -435,6 +435,16 @@ function renderSubscriptions(){
  const rows=all.filter(x=>!x.active||(x.until&&Date.parse(x.until)-now<=week)).sort((a,b)=>Date.parse(a.until||"9999")-Date.parse(b.until||"9999"));
  if($("subscriptionsList"))$("subscriptionsList").innerHTML=rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th>النوع</th><th>الكود</th><th>الاسم</th><th>الحالة</th><th>الانتهاء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x._kind+'</td><td>'+esc(x._code)+'</td><td>'+esc(x.username||x.name||"—")+'</td><td>'+pill(x)+'</td><td>'+(x.until?new Date(x.until).toLocaleDateString("ar-EG"):"مدى الحياة")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد اشتراكات منتهية أو قريبة من الانتهاء أو موقوفة.</div>';
 }
+
+ if(isOwner()){
+  try{
+   const results=await Promise.all([api("finance.summary"),api("finance.payments.list")]);
+   const summary=results[0],payments=results[1];
+   $("financeSummary").innerHTML='<div class="kpi"><div class="kpi-top">اشتراكات حسابات نشطة</div><strong>'+Number(summary.active_account_subscriptions||0).toLocaleString("ar-EG")+'</strong></div><div class="kpi"><div class="kpi-top">اشتراكات أجهزة نشطة</div><strong>'+Number(summary.active_device_subscriptions||0).toLocaleString("ar-EG")+'</strong></div><div class="kpi"><div class="kpi-top">دفعات آخر 30 يومًا</div><strong>'+Number(summary.payments_30d||0).toLocaleString("ar-EG")+'</strong></div>'+Object.entries(summary.totals_30d||{}).map(([c,v])=>'<div class="kpi"><div class="kpi-top">إجمالي '+esc(c)+' آخر 30 يومًا</div><strong>'+Number(v).toLocaleString("ar-EG",{maximumFractionDigits:2})+'</strong></div>').join("");
+   const methods={cash:"نقدًا",instapay:"إنستاباي",vodafone_cash:"فودافون كاش",bank_transfer:"تحويل بنكي",card:"بطاقة",other:"أخرى"};
+   $("paymentsList").innerHTML=payments.length?'<div class="table-wrap"><table class="table"><thead><tr><th>التاريخ</th><th>المشترك</th><th>المبلغ</th><th>طريقة الدفع</th><th>المرجع / الملاحظة</th></tr></thead><tbody>'+payments.map(x=>'<tr><td>'+new Date(x.paid_at).toLocaleString("ar-EG")+'</td><td>'+esc(x.customer_email||"—")+'</td><td>'+Number(x.amount).toLocaleString("ar-EG",{maximumFractionDigits:2})+' '+esc(x.currency)+'</td><td>'+esc(methods[x.method]||x.method)+'</td><td>'+esc([x.reference,x.note].filter(Boolean).join(" · ")||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد دفعات مسجلة. أضف الدفعات الفعلية يدويًا لعرض الإيرادات.</div>';
+  }catch(e){$("financeSummary").textContent="تعذر تحميل الملخص المالي: "+e.message}
+ }
 function renderDeviceProfile(){
  const q=($("profileDeviceSearch")?.value||"").trim().toLowerCase(),host=$("deviceProfileResult");if(!host)return;if(!q){host.textContent="اكتب كود الجهاز أو الاسم لعرض التفاصيل.";return}
  const d=cache.devices.find(x=>(x.device_code||"").toLowerCase()===q||(x.name||"").toLowerCase().includes(q)||(x.device_code||"").toLowerCase().includes(q));
@@ -449,7 +459,8 @@ function renderAnalytics(){
  if($("analyticsSummary"))$("analyticsSummary").textContent=stats?("إجمالي السجلات: "+(stats.stats?.total??0)+" · نشط اليوم: "+(stats.stats?.active_today??0)+" · نشط خلال 7 أيام: "+(stats.stats?.active_week??0)):"حمّل الإحصائيات أولًا من نظرة عامة.";
 }
 $("refreshNotifications").onclick=()=>{renderNotifications();say("تم تحديث التنبيهات من البيانات المحملة.")};
-$("refreshSubscriptions").onclick=()=>{renderSubscriptions();say("تم تحديث مركز الاشتراكات.")};
+$("refreshSubscriptions").onclick=async()=>{await renderSubscriptions();say("تم تحديث مركز الاشتراكات.")};
+$("savePayment").onclick=async()=>{try{if(!isOwner())throw Error("هذا الإجراء متاح للمالك فقط.");const amount=Number($("paymentAmount").value);if(!amount||amount<=0)throw Error("أدخل مبلغًا صحيحًا.");const paid_at=$("paymentDate").value?new Date($("paymentDate").value).toISOString():new Date().toISOString();await api("finance.payments.create",{customer_email:$("paymentEmail").value.trim(),amount,currency:$("paymentCurrency").value,method:$("paymentMethod").value,reference:$("paymentReference").value.trim(),note:$("paymentNote").value.trim(),paid_at});$("paymentAmount").value="";$("paymentReference").value="";$("paymentNote").value="";await renderSubscriptions();say("تم تسجيل الدفعة.");}catch(e){say(e.message)}};
 $("profileDeviceSearch").oninput=renderDeviceProfile;
 $("refreshAnalytics").onclick=async()=>{try{cache.stats=await api("stats.get");renderAnalytics();say("تم تحديث التحليلات.")}catch(e){say(e.message)}};
 $("backupExport").onclick=()=>$("exportSnapshot").click();
