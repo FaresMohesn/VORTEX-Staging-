@@ -6,7 +6,7 @@ const cors = (origin:string) => ({
  "Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"
 });
 const out=(body:unknown,status:number,origin:string)=>new Response(JSON.stringify(body),{status,headers:cors(origin)});
-const OWNER_ID="909e1493-2f65-4f29-9b16-8028d978dc41";
+const OWNER_ID="703a8d69-f284-4b4b-9ce5-6a0028fae2c0";
 const ticketRate=new Map<string,{startedAt:number,count:number}>();
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")??"";
@@ -47,7 +47,7 @@ Deno.serve(async(req:Request)=>{
  try {
  if(action==="security.sessions"){
   if(user.id!==OWNER_ID)return out({message:"هذا القسم متاح لمالك VORTEX فقط"},403,origin);
-  return out([],200,origin);
+  return out({message:"قراءة الجلسات النشطة غير مفعّلة في بيئة الاختبار حتى لا نعرض بيانات غير مؤكدة."},501,origin);
  }
  if(action==="finance.summary"){
   if(user.id!==OWNER_ID)return out({message:"البيانات المالية متاحة لمالك VORTEX فقط"},403,origin);
