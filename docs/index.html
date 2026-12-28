@@ -236,7 +236,7 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
     <div class="form-actions"><button id="changeAdminPassword">حفظ كلمة المرور الجديدة</button></div>
     <p class="muted" style="font-size:11px">لن يتم عرض كلمة المرور أو تخزينها في اللوحة. التغيير يتم مباشرة عبر Supabase Auth.</p>
    </div>
-   <div class="panel"><h2>معلومات بيئة التشغيل</h2><p class="muted">هذه اللوحة مرتبطة بمشروع Supabase Staging مستقل. لا تتصل بقاعدة الإنتاج ولا تحتوي على بيانات إنتاج.</p><div class="item">المصادقة: Supabase Auth + app_metadata.vortex_admin</div><div class="item">واجهة الإدارة: GitHub Pages</div><div class="item">الخادم: Supabase Edge Function vortex-admin</div><div class="item">الحماية: التحقق من صلاحية الأدمن على السيرفر</div></div>
+   <div class="panel"><h2>معلومات بيئة التشغيل</h2><p class="muted">هذه اللوحة متصلة مباشرة بقاعدة بيانات VORTEX الفعلية، وتعرض حسابات مستخدمي البرنامج والأجهزة المسجلة وبيانات الاشتراك.</p><div class="item">المصادقة: Supabase Auth + app_metadata.vortex_admin</div><div class="item">واجهة الإدارة: GitHub Pages</div><div class="item">الخادم: Supabase Edge Function vortex-admin</div><div class="item">الحماية: التحقق من صلاحية الأدمن على السيرفر</div></div>
   </section>
   <div id="status"></div>
  </div>
@@ -257,7 +257,7 @@ if(!window.supabase||typeof window.supabase.createClient!=="function"){
  throw new Error("Supabase UMD library unavailable");
 }
 const createClient=window.supabase.createClient;
-const sb=createClient("https://mokaoneuwozufakrcjnp.supabase.co","sb_publishable_hHVXoKrLeug-UeQ3-cpgGg_mptz17MN");
+const sb=createClient("https://knaegehlrhzjesjtnnel.supabase.co","sb_publishable_38Gur2cD5D3dseEnHjz0pg_Fmt24BvH");
 const $=id=>document.getElementById(id);let cache={accounts:[],devices:[],codes:[],stats:null,crashes:[]},currentUser=null;
 const say=m=>{const e=$("status");e.textContent=m;e.style.display="block";clearTimeout(e.t);e.t=setTimeout(()=>e.style.display="none",4000)};
 const exp=v=>{if(v==="life")return null;const d=new Date();d.setMonth(d.getMonth()+Number(v));d.setHours(23,59,59,0);return d.toISOString()};
