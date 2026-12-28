@@ -14,7 +14,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST"||!ORIGINS.has(origin)) return out({message:"Origin or method not allowed"},403,ORIGINS.has(origin)?origin:"null");
  const url=Deno.env.get("SUPABASE_URL")!, anon=Deno.env.get("SUPABASE_ANON_KEY")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
  const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");
- if(!/^application\\/json(?:\\s*;|$)/i.test(req.headers.get("content-type")??""))return out({message:"Content-Type must be application/json"},415,origin);
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type")??""))return out({message:"Content-Type must be application/json"},415,origin);
  let body:any;try{const raw=await req.text();if(new TextEncoder().encode(raw).length>32768)throw 0;body=JSON.parse(raw)}catch{return out({message:"بيانات الطلب غير صالحة"},400,origin)}
  const action=String(body.action??"");
  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -49,29 +49,22 @@ Deno.serve(async(req:Request)=>{
   if(user.id!==OWNER_ID)return out({message:"هذا القسم متاح لمالك VORTEX فقط"},403,origin);
   return out([],200,origin);
  }
- if(action==="finance.summary"||action==="finance.payments.list"||action==="finance.payments.create"){
+ if(action==="finance.summary"){
   if(user.id!==OWNER_ID)return out({message:"البيانات المالية متاحة لمالك VORTEX فقط"},403,origin);
-  if(action==="finance.payments.list"){
-   const {data,error}=await db.from("vortex_payments").select("id,user_id,customer_email,amount,currency,method,reference,note,paid_at,created_at").order("paid_at",{ascending:false}).limit(500);
-   if(error)throw error;return out(data??[],200,origin);
-  }
-  if(action==="finance.payments.create"){
-   const amount=Number(body.amount),currency=String(body.currency??"EGP"),method=String(body.method??"cash");
-   if(!Number.isFinite(amount)||amount<=0||amount>100000000)return out({message:"أدخل مبلغًا صحيحًا أكبر من صفر"},400,origin);
-   if(!["EGP","USD","SAR"].includes(currency)||!["cash","instapay","vodafone_cash","bank_transfer","card","other"].includes(method))return out({message:"العملة أو طريقة الدفع غير صالحة"},400,origin);
-   const email=String(body.customer_email??"").trim().slice(0,180)||null;
-   const paidAt=body.paid_at?new Date(body.paid_at):new Date();if(!Number.isFinite(paidAt.getTime()))return out({message:"تاريخ الدفع غير صالح"},400,origin);
-   const {data,error}=await db.from("vortex_payments").insert({customer_email:email,amount,currency,method,reference:String(body.reference??"").slice(0,120)||null,note:String(body.note??"").slice(0,500)||null,paid_at:paidAt.toISOString(),created_by:user.id}).select("id").single();
-   if(error)throw error;await audit("finance.payment.create",String(data.id),{amount,currency,method,customer_email:email});return out({ok:true,id:data.id},200,origin);
-  }
-  const [{data:payments,error:pe},{count:accounts,error:ae},{count:devices,error:de}]=await Promise.all([
-   db.from("vortex_payments").select("amount,currency,paid_at").gte("paid_at",new Date(Date.now()-30*86400000).toISOString()).limit(5000),
+  const [{count:accounts,error:ae},{count:devices,error:de}]=await Promise.all([
    db.from("acct_sub").select("*",{count:"exact",head:true}).eq("active",true),
    db.from("subscribers").select("*",{count:"exact",head:true}).eq("active",true)
   ]);
-  if(pe||ae||de)throw pe||ae||de;
-  const totals:any={};for(const p of payments??[]){totals[p.currency]=(totals[p.currency]??0)+Number(p.amount||0);}
-  return out({payments_30d:payments?.length??0,totals_30d:totals,active_account_subscriptions:accounts??0,active_device_subscriptions:devices??0},200,origin);
+  if(ae||de)throw ae||de;
+  return out({payments_30d:0,totals_30d:{},active_account_subscriptions:accounts??0,active_device_subscriptions:devices??0},200,origin);
+ }
+ if(action==="finance.payments.list"){
+  if(user.id!==OWNER_ID)return out({message:"البيانات المالية متاحة لمالك VORTEX فقط"},403,origin);
+  return out([],200,origin);
+ }
+ if(action==="finance.payments.create"){
+  if(user.id!==OWNER_ID)return out({message:"البيانات المالية متاحة لمالك VORTEX فقط"},403,origin);
+  return out({message:"تسجيل المدفوعات غير مفعّل في بيئة الاختبار لعدم وجود جدول مالي معتمد."},501,origin);
  }
  if(action==="bulk.subscriptions"){
   const kind=String(body.kind??""),ids=Array.isArray(body.ids)?body.ids.slice(0,100):[],active=body.active===true;
@@ -173,7 +166,7 @@ Deno.serve(async(req:Request)=>{
   const email=String(body.email??"").trim().toLowerCase(),name=String(body.name??"").trim().slice(0,120);
   const allowed=["stats","devices","accounts","codes","crashes","settings"];
   const permissions=Array.isArray(body.permissions)?[...new Set(body.permissions.filter((x:string)=>allowed.includes(x)))]:[];
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!permissions.length)return out({message:"أدخل بريدًا صحيحًا وصلاحية واحدة على الأقل"},400,origin);
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!permissions.length)return out({message:"أدخل بريدًا صحيحًا وصلاحية واحدة على الأقل"},400,origin);
   const {data:invited,error}=await db.auth.admin.inviteUserByEmail(email,{data:{name}});if(error)throw error;
   if(!invited.user)return out({message:"لم يتم إنشاء دعوة المدير"},500,origin);
   const {error:updateError}=await db.auth.admin.updateUserById(invited.user.id,{app_metadata:{...(invited.user.app_metadata??{}),vortex_admin:true,vortex_permissions:permissions}});
@@ -208,11 +201,11 @@ Deno.serve(async(req:Request)=>{
  if(action==="releases.save"){
   const version=String(body.version??"").trim(),channel=String(body.channel??"").trim(),storagePath=String(body.storage_path??"").trim(),fileName=String(body.file_name??"").trim(),fileSize=Number(body.file_size);
   const notes=String(body.notes??"").trim().slice(0,4000),minimumVersion=String(body.minimum_version??"").trim();
-  const versionRe=/^\\d{1,6}(?:\\.\\d{1,6}){0,3}$/;
+  const versionRe=/^\d{1,6}(?:\.\d{1,6}){0,3}$/;
   if(!versionRe.test(version))return out({message:"صيغة رقم الإصدار غير صحيحة"},400,origin);
   if(!["stable","beta"].includes(channel))return out({message:"قناة الإصدار يجب أن تكون stable أو beta"},400,origin);
   if(!storagePath.startsWith(version+"/")||!/^[a-zA-Z0-9._/-]{1,300}$/.test(storagePath)||storagePath.includes(".."))return out({message:"مسار ملف الإصدار غير صالح"},400,origin);
-  if(!/^[a-zA-Z0-9._ -]{1,120}\\.exe$/i.test(fileName))return out({message:"اسم ملف EXE غير صالح"},400,origin);
+  if(!/^[a-zA-Z0-9._ -]{1,120}\.exe$/i.test(fileName))return out({message:"اسم ملف EXE غير صالح"},400,origin);
   if(!Number.isSafeInteger(fileSize)||fileSize<1||fileSize>314572800)return out({message:"حجم ملف الإصدار غير مسموح"},400,origin);
   if(minimumVersion&&!versionRe.test(minimumVersion))return out({message:"أقل إصدار مطلوب غير صالح"},400,origin);
   const folder=storagePath.slice(0,storagePath.lastIndexOf("/")),objectName=storagePath.slice(storagePath.lastIndexOf("/")+1);
