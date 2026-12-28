@@ -17,7 +17,13 @@ const PAGE = `<!doctype html>
 <div class="field"><label for="body">تفاصيل الطلب</label><textarea id="body" minlength="10" maxlength="6000" required placeholder="اشرح المشكلة والخطوات اللي حصلت قبلها..."></textarea></div>
 <div class="trap" aria-hidden="true"><label for="website">اترك هذا الحقل فارغًا</label><input id="website" tabindex="-1" autocomplete="off"></div>
 <button id="send">إرسال طلب الدعم</button><div id="msg" class="msg" role="status" aria-live="polite"></div></form></section>
-<div class="foot">VORTEX Support · حماية ضد الرسائل الآلية · لا تشارك بيانات تسجيل الدخول.</div></main>
+<section class="card" style="margin-top:18px">
+<h2 style="margin:0 0 8px">متابعة تذكرة موجودة</h2><p class="muted">اكتب رقم التذكرة ورمز المتابعة السري اللي ظهر لك بعد الإرسال، عشان تشوف الردود وترد على فريق الدعم.</p>
+<div class="grid"><div class="field"><label for="trackId">رقم التذكرة</label><input id="trackId" inputmode="numeric" placeholder="مثال: 125"></div><div class="field"><label for="trackToken">رمز المتابعة السري</label><input id="trackToken" maxlength="64" autocomplete="off" placeholder="64 حرفًا ورقمًا"></div></div>
+<button id="loadTicket" type="button">عرض التذكرة والردود</button><div id="trackResult" class="msg" role="status" aria-live="polite"></div>
+<div id="replyPanel" hidden><div id="ticketThread" style="margin-top:16px"></div><div class="field"><label for="followReply">ردك على الدعم</label><textarea id="followReply" minlength="2" maxlength="6000" placeholder="اكتب أي تفاصيل إضافية..."></textarea></div><button id="sendReply" type="button">إرسال الرد</button></div>
+</section>
+<div class="foot">VORTEX Support · احتفظ برمز المتابعة السري، ولا تشارك بيانات تسجيل الدخول.</div>VORTEX Support · حماية ضد الرسائل الآلية · لا تشارك بيانات تسجيل الدخول.</div></main>
 <script>
 "use strict";
 const f=document.getElementById("f"),btn=document.getElementById("send"),msg=document.getElementById("msg"),$=id=>document.getElementById(id);
@@ -28,10 +34,48 @@ f.addEventListener("submit",async e=>{
   const response=await fetch("/functions/v1/vortex-admin",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_hHVXoKrLeug-UeQ3-cpgGg_mptz17MN"},body:JSON.stringify({action:"tickets.create",category:$("category").value,subject:$("subject").value.trim(),requester:$("email").value.trim().toLowerCase(),whatsapp:$("phone").value.trim(),body:$("body").value.trim(),website:$("website").value})});
   let data={};try{data=await response.json()}catch{}
   if(!response.ok)throw new Error(data.message||"تعذر إرسال الطلب");
-  msg.className="msg ok";msg.textContent="تم استلام طلبك بنجاح. رقم التذكرة: #"+data.ticket_id+" — احتفظ بالرقم للمتابعة.";
+  msg.className="msg ok";msg.textContent="تم استلام طلبك بنجاح. رقم التذكرة: #"+data.ticket_id+"\nرمز المتابعة السري: "+data.access_token+"\nاحتفظ بالرمز؛ لن نعرضه مرة أخرى بعد مغادرة الصفحة.";
+  $("trackId").value=String(data.ticket_id);$("trackToken").value=data.access_token;
   f.reset();
  }catch(err){msg.className="msg bad";msg.textContent=err.message||"حدث خطأ. حاول مرة أخرى بعد قليل."}
  finally{btn.disabled=false;btn.textContent="إرسال طلب الدعم"}
+});
+
+const tracker=$("trackResult"),thread=$("ticketThread"),replyPanel=$("replyPanel");
+const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+let currentTicket=null;
+async function ticketApi(payload){
+ const response=await fetch("/functions/v1/vortex-admin",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_hHVXoKrLeug-UeQ3-cpgGg_mptz17MN"},body:JSON.stringify(payload)});
+ let data={};try{data=await response.json()}catch{}
+ if(!response.ok)throw new Error(data.message||"تعذر الاتصال بمركز الدعم");
+ return data;
+}
+function renderTicket(data){
+ const t=data.ticket;
+ const categories={support:"طلب مساعدة",complaint:"شكوى",bug:"مشكلة فنية",report:"تقرير",suggestion:"اقتراح"};
+ const statuses={open:"مفتوحة",in_progress:"قيد العمل",resolved:"تم الحل",closed:"مغلقة"};
+ thread.innerHTML='<div class="field"><b>#'+t.id+' · '+escapeHtml(categories[t.category]||t.category)+'</b><p class="muted">'+escapeHtml(t.subject)+'</p><span class="msg ok">'+escapeHtml(statuses[t.status]||t.status)+'</span></div>'+
+  '<div style="white-space:pre-wrap;background:#0a0d16;border:1px solid #373d50;border-radius:12px;padding:14px;line-height:1.8">'+escapeHtml(t.message)+'</div>'+
+  (data.replies||[]).map(r=>'<div class="field" style="border:1px solid #373d50;border-radius:12px;padding:13px;background:#0a0d16"><b>'+(r.author_type==="admin"?"فريق VORTEX":"أنت")+'</b><small class="muted"> · '+escapeHtml(new Date(r.created_at).toLocaleString("ar-EG"))+'</small><p style="white-space:pre-wrap;line-height:1.8;margin-bottom:0">'+escapeHtml(r.message)+'</p></div>').join("")+
+  (!data.replies?.length?'<p class="muted">لسه مفيش ردود على التذكرة.</p>':"");
+ replyPanel.hidden=false;
+}
+async function loadTicket(){
+ const ticket_id=Number($("trackId").value),access_token=$("trackToken").value.trim().toLowerCase();
+ if(!Number.isSafeInteger(ticket_id)||ticket_id<1||!/^[a-f0-9]{64}$/.test(access_token)){tracker.className="msg bad";tracker.textContent="أدخل رقم التذكرة ورمز المتابعة الصحيح.";return}
+ const b=$("loadTicket");b.disabled=true;b.textContent="جارٍ تحميل التذكرة...";tracker.className="msg";tracker.textContent="";
+ try{const data=await ticketApi({action:"tickets.public.get",ticket_id,access_token});currentTicket={ticket_id,access_token};renderTicket(data);tracker.className="msg ok";tracker.textContent="تم تحميل التذكرة والردود."}
+ catch(err){replyPanel.hidden=true;tracker.className="msg bad";tracker.textContent=err.message}
+ finally{b.disabled=false;b.textContent="عرض التذكرة والردود"}
+}
+$("loadTicket").addEventListener("click",loadTicket);
+$("sendReply").addEventListener("click",async()=>{
+ if(!currentTicket)return;
+ const message=$("followReply").value.trim();if(message.length<2){tracker.className="msg bad";tracker.textContent="اكتب ردًا قبل الإرسال.";return}
+ const b=$("sendReply");b.disabled=true;b.textContent="جارٍ إرسال الرد...";
+ try{await ticketApi({action:"tickets.public.reply",...currentTicket,message});$("followReply").value="";await loadTicket();tracker.className="msg ok";tracker.textContent="تم إرسال ردك بنجاح."}
+ catch(err){tracker.className="msg bad";tracker.textContent=err.message}
+ finally{b.disabled=false;b.textContent="إرسال الرد"}
 });
 </script></body></html>`;
 
