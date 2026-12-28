@@ -114,8 +114,14 @@ Deno.serve(async(req:Request)=>{
   if(!ids.length)return out({message:"حدد عنصرًا واحدًا على الأقل"},400,origin);
   let query:any;
   if(kind==="accounts"){
-   if(ids.some((x:any)=>typeof x!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x)))return out({message:"قائمة الحسابات غير صالحة"},400,origin);
-   query=db.from("acct_sub").update({active,updated_at:new Date().toISOString()}).in("user_id",ids);
+   if(ids.some((x:any)=>typeof x!=="string"||(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x)&&!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(x))))return out({message:"قائمة الحسابات غير صالحة"},400,origin);
+   const uuidIds=ids.filter((x:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x));
+   const codeIds=ids.filter((x:string)=>/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(x));
+   let count=0;
+   if(uuidIds.length){const {data,error}=await db.from("acct_sub").update({active,updated_at:new Date().toISOString()}).in("user_id",uuidIds).select("user_id");if(error)throw error;count+=(data??[]).length;}
+   if(codeIds.length){const {data,error}=await db.from("vortex_account_subscriptions").update({active,updated_at:new Date().toISOString()}).in("account_code",codeIds).select("account_code");if(error)throw error;count+=(data??[]).length;}
+   await audit("bulk.subscriptions","accounts",{active,requested:ids.length,updated:count});
+   return out({ok:true,updated:count},200,origin);
   }else if(kind==="devices"){
    if(ids.some((x:any)=>typeof x!=="string"||x.length>120))return out({message:"قائمة الأجهزة غير صالحة"},400,origin);
    query=db.from("subscribers").update({active,updated_at:new Date().toISOString()}).in("device_code",ids);
@@ -197,11 +203,11 @@ Deno.serve(async(req:Request)=>{
  if(action==="bans.delete"||action==="bans.unban"){const {error}=await db.from("vortex_device_bans").update({active:false}).eq("id",Number(body.id));if(error)throw error;await audit("bans.unban",String(body.id));return out({ok:true},200,origin);}
  if(action==="flags.list"){const {data,error}=await db.from("vortex_feature_flags").select("*").order("key");if(error)throw error;return out(data??[],200,origin);}
  if(action==="flags.save"){const key=String(body.key??"").trim();if(!/^[a-z0-9_]{2,64}$/i.test(key))return out({message:"مفتاح الميزة غير صالح"},400,origin);const {error}=await db.from("vortex_feature_flags").upsert({key,label:String(body.label??key).slice(0,100),description:String(body.description??"").slice(0,500),enabled:body.enabled===true,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:"key"});if(error)throw error;await audit("flags.save",key);return out({ok:true},200,origin);}
- if(action==="tickets.list"){const {data,error}=await db.from("vortex_support_tickets").select("*").order("created_at",{ascending:false}).limit(500);if(error)throw error;return out((data??[]).map((x:any)=>({...x,body:x.message,whatsapp:null})),200,origin);}
+ if(action==="tickets.list"){const {data,error}=await db.from("vortex_support_tickets").select("id,subject,message,requester,whatsapp,category,priority,status,assigned_to,created_at,updated_at").order("created_at",{ascending:false}).limit(500);if(error)throw error;return out((data??[]).map((x:any)=>({...x,body:x.message,category:x.category??"support"})),200,origin);}
  if(action==="tickets.save"||action==="tickets.update"){const id=Number(body.id);const patch:any={updated_at:new Date().toISOString()};if(["open","in_progress","resolved","closed"].includes(body.status))patch.status=body.status;if(["low","normal","high","urgent"].includes(body.priority))patch.priority=body.priority;if(body.assigned_to!==undefined)patch.assigned_to=String(body.assigned_to).slice(0,180)||null;const {error}=await db.from("vortex_support_tickets").update(patch).eq("id",id);if(error)throw error;await audit("tickets.update",String(id),patch);return out({ok:true},200,origin);}
  if(action==="tickets.delete"){const id=Number(body.id);if(!Number.isSafeInteger(id)||id<=0)return out({message:"رقم التذكرة غير صالح"},400,origin);const {data:ticket,error:readError}=await db.from("vortex_support_tickets").select("id,status,subject").eq("id",id).maybeSingle();if(readError)throw readError;if(!ticket)return out({message:"التذكرة غير موجودة"},404,origin);if(ticket.status!=="resolved")return out({message:"يمكن حذف التذاكر التي تم حلها فقط"},409,origin);const {error}=await db.from("vortex_support_tickets").delete().eq("id",id);if(error)throw error;await audit("tickets.delete",String(id),{subject:ticket.subject});return out({ok:true},200,origin);}
  if(action==="audit.list"){if(user.id!==OWNER_ID)return out({message:"سجل العمليات متاح لمالك VORTEX فقط"},403,origin);const {data,error}=await db.from("vortex_admin_audit").select("id,actor_id,actor_email,action,target,details,created_at").order("created_at",{ascending:false}).limit(300);if(error)throw error;return out(data??[],200,origin);}
- if(action==="security.sessions"){return out([],200,origin);}
+ // security.sessions is implemented above via the restricted SQL RPC.
 
  if(action==="admins.list"){
   if(user.id!==OWNER_ID)return out({message:"إدارة المديرين متاحة لمالك VORTEX فقط"},403,origin);
