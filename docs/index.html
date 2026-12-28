@@ -456,6 +456,7 @@ async function renderSubscriptions(){
    $("paymentsList").innerHTML=payments.length?'<div class="table-wrap"><table class="table"><thead><tr><th>التاريخ</th><th>المشترك</th><th>المبلغ</th><th>طريقة الدفع</th><th>المرجع / الملاحظة</th></tr></thead><tbody>'+payments.map(x=>'<tr><td>'+new Date(x.paid_at).toLocaleString("ar-EG")+'</td><td>'+esc(x.customer_email||"—")+'</td><td>'+Number(x.amount).toLocaleString("ar-EG",{maximumFractionDigits:2})+' '+esc(x.currency)+'</td><td>'+esc(methods[x.method]||x.method)+'</td><td>'+esc([x.reference,x.note].filter(Boolean).join(" · ")||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد دفعات مسجلة. أضف الدفعات الفعلية يدويًا لعرض الإيرادات.</div>';
   }catch(e){$("financeSummary").textContent="تعذر تحميل الملخص المالي: "+e.message}
  }
+}
 function renderDeviceProfile(){
  const q=($("profileDeviceSearch")?.value||"").trim().toLowerCase(),host=$("deviceProfileResult");if(!host)return;if(!q){host.textContent="اكتب كود الجهاز أو الاسم لعرض التفاصيل.";return}
  const d=cache.devices.find(x=>(x.device_code||"").toLowerCase()===q||(x.name||"").toLowerCase().includes(q)||(x.device_code||"").toLowerCase().includes(q));
