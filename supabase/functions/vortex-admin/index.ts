@@ -14,33 +14,12 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST"||!ORIGINS.has(origin)) return out({message:"Origin or method not allowed"},403,ORIGINS.has(origin)?origin:"null");
  const url=Deno.env.get("SUPABASE_URL")!, anon=Deno.env.get("SUPABASE_ANON_KEY")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
  const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");
- if(!/^application\\/json(?:\\s*;|$)/i.test(req.headers.get("content-type")??""))return out({message:"Content-Type must be application/json"},415,origin);\n let body:any;try{const raw=await req.text();if(new TextEncoder().encode(raw).length>32768)throw 0;body=JSON.parse(raw)}catch{return out({message:"بيانات الطلب غير صالحة"},400,origin)}
+ if(!/^application\\/json(?:\\s*;|$)/i.test(req.headers.get("content-type")??""))return out({message:"Content-Type must be application/json"},415,origin);
+ let body:any;try{const raw=await req.text();if(new TextEncoder().encode(raw).length>32768)throw 0;body=JSON.parse(raw)}catch{return out({message:"بيانات الطلب غير صالحة"},400,origin)}
  const action=String(body.action??"");
  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  if(action==="tickets.create"){
-  if(String(body.website??"").trim())return out({ok:true},200,origin);
-  const ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-real-ip")||(req.headers.get("x-forwarded-for")||"").split(",")[0].trim();
-  if(ip&&ip.length<=64){
-   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ip+"|"+url));
-   const key=Array.from(new Uint8Array(digest)).map((b)=>b.toString(16).padStart(2,"0")).join("");
-   const now=Date.now();
-   for(const [k,v] of ticketRate)if(now-v.startedAt>900000)ticketRate.delete(k);
-   const prior=ticketRate.get(key);
-   if(prior&&now-prior.startedAt<900000&&prior.count>=5)return out({message:"تم استلام طلبات كثيرة من هذا الاتصال. حاول بعد قليل."},429,origin);
-   if(!prior||now-prior.startedAt>=900000)ticketRate.set(key,{startedAt:now,count:1});else prior.count++;
-   if(ticketRate.size>5000)ticketRate.clear();
-  }
-  const subject=String(body.subject??"").trim().slice(0,140);
-  const requester=String(body.requester??"").trim().toLowerCase().slice(0,180);\n  if(requester&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requester))return out({message:"البريد الإلكتروني غير صالح"},400,origin);
-   const whatsapp=String(body.whatsapp??"").replace(/[^0-9+()\-\s]/g,"").trim().slice(0,30);
-  const details=String(body.body??"").trim().slice(0,6000);
-  const category=String(body.category??"support");
-  if(!subject||details.length<10)return out({message:"اكتب عنوانًا واضحًا وتفاصيل لا تقل عن 10 أحرف"},400,origin);
-  if(!["support","complaint","suggestion"].includes(category))return out({message:"نوع الطلب غير صالح"},400,origin);
-  const labels:any={support:"طلب مساعدة",complaint:"شكوى",suggestion:"اقتراح"};
-  const {data,error}=await db.from("vortex_tickets").insert({subject:"["+labels[category]+"] "+subject,requester:requester||null,whatsapp:whatsapp||null,priority:"normal",status:"open",body:details}).select("id").single();
-  if(error)throw error;
-  return out({ok:true,ticket_id:data.id},200,origin);
+  return out({message:"إرسال التذاكر العامة متوقف مؤقتًا لحين تفعيل التحقق ضد الرسائل الآلية."},503,origin);
  }
  if(!token)return out({message:"يلزم تسجيل الدخول"},401,origin);
  const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -48,11 +27,26 @@ Deno.serve(async(req:Request)=>{
  if(authErr||!user)return out({message:"انتهت جلسة الدخول؛ سجّل مرة أخرى"},401,origin);
  const meta=user.app_metadata??{};
  if(meta.vortex_admin!==true&&meta.vortex_owner!==true&&meta.role!=="admin")return out({message:"الحساب غير مصرح له بدخول الإدارة"},403,origin);
+ const perms=Array.isArray(meta.vortex_permissions)?meta.vortex_permissions:[];
+ const permissionFor=(a:string):string=>{
+  if(["stats.get","health.check","audit.list","security.sessions","finance.summary","finance.payments.list","finance.payments.create","admins.list","admins.add","admins.update"].includes(a))return "owner";
+  if(a.startsWith("accounts.")||a==="bulk.subscriptions")return "accounts";
+  if(a.startsWith("subscribers.")||a.startsWith("installs.")||a.startsWith("bans."))return "devices";
+  if(a.startsWith("codes."))return "codes";
+  if(a.startsWith("crashes."))return "crashes";
+  if(a.startsWith("tickets."))return "settings";
+  if(a.startsWith("flags.")||a.startsWith("releases.")||a.startsWith("smartguard."))return "settings";
+  return "";
+ };
+ const needed=permissionFor(action);
+ if(needed==="owner"&&user.id!==OWNER_ID)return out({message:"هذا الإجراء متاح لمالك VORTEX فقط"},403,origin);
+ if(needed&&needed!=="owner"&&user.id!==OWNER_ID&&!perms.includes(needed))return out({message:"ليس لديك صلاحية تنفيذ هذا الإجراء"},403,origin);
+ if(!needed)return out({message:"الإجراء غير معروف"},404,origin);
+
  const audit=async(act:string,target:string|null=null,details:any={})=>{await db.from("vortex_admin_audit").insert({actor_id:user.id,actor_email:user.email,action:act,target,details})};
  try {
  if(action==="security.sessions"){
   if(user.id!==OWNER_ID)return out({message:"هذا القسم متاح لمالك VORTEX فقط"},403,origin);
-  // Staging does not expose Auth's internal sessions through the Data API.
   return out([],200,origin);
  }
  if(action==="finance.summary"||action==="finance.payments.list"||action==="finance.payments.create"){
@@ -145,26 +139,55 @@ Deno.serve(async(req:Request)=>{
  if(action==="crashes.list"){const {data,error}=await db.from("crashlog").select("*").order("created_at",{ascending:false}).limit(Math.min(500,Math.max(1,Number(body.limit)||200)));if(error)throw error;return out(data??[],200,origin);}
  if(action==="crashes.clear"){const {error}=await db.from("crashlog").delete().neq("id",0);if(error)throw error;await audit("crashes.clear");return out({ok:true},200,origin);}
  if(action==="installs.list"){const [{data:inst,error:ie},{data:links,error:le},{data:subs,error:se}]=await Promise.all([db.from("installs").select("device_code,version,country,runs,first_seen,last_seen").order("last_seen",{ascending:false}).limit(2000),db.from("acct_devices").select("device_code,user_id"),db.from("subscribers").select("device_code,name")]);if(ie||le||se)throw ie||le||se;const users:any[]=[];for(let page=1;page<=50;page++){const {data,error}=await db.auth.admin.listUsers({page,perPage:1000});if(error)throw error;users.push(...data.users);if(data.users.length<1000)break;}const emails=new Map(users.map((u:any)=>[u.id,u.email??""]));const names=new Map((subs??[]).map((x:any)=>[x.device_code,x.name]));const byDevice=new Map<string,Set<string>>();for(const link of links??[]){const email=emails.get(link.user_id);if(email){const set=byDevice.get(link.device_code)??new Set<string>();set.add(email);byDevice.set(link.device_code,set);}}return out((inst??[]).map((x:any)=>({...x,account_email:[...(byDevice.get(x.device_code)??[])].join("، ")||names.get(x.device_code)||"غير مرتبط بحساب معروف"})),200,origin);}
- if(action==="bans.list"){const {data,error}=await db.from("vortex_bans").select("*").order("created_at",{ascending:false}).limit(1000);if(error)throw error;return out(data??[],200,origin);}
- if(action==="bans.save"){const code=String(body.device_code??"").trim();const reason=String(body.reason??"").trim();if(!code||!reason)return out({message:"كود الجهاز وسبب الحظر مطلوبان"},400,origin);const {error}=await db.from("vortex_bans").upsert({device_code:code,reason,expires_at:body.expires_at??null,active:true,updated_at:new Date().toISOString(),created_by:user.id},{onConflict:"device_code"});if(error)throw error;await audit("bans.save",code);return out({ok:true},200,origin);}
- if(action==="bans.delete"||action==="bans.unban"){const {error}=await db.from("vortex_bans").update({active:false,updated_at:new Date().toISOString()}).eq("id",Number(body.id));if(error)throw error;await audit("bans.unban",String(body.id));return out({ok:true},200,origin);}
+ if(action==="bans.list"){const {data,error}=await db.from("vortex_device_bans").select("*").order("created_at",{ascending:false}).limit(1000);if(error)throw error;return out(data??[],200,origin);}
+ if(action==="bans.save"){const code=String(body.device_code??"").trim();const reason=String(body.reason??"").trim();if(!code||!reason)return out({message:"كود الجهاز وسبب الحظر مطلوبان"},400,origin);const {error}=await db.from("vortex_device_bans").upsert({device_code:code,reason,expires_at:body.expires_at??null,active:true,created_by:user.id},{onConflict:"device_code"});if(error)throw error;await audit("bans.save",code);return out({ok:true},200,origin);}
+ if(action==="bans.delete"||action==="bans.unban"){const {error}=await db.from("vortex_device_bans").update({active:false}).eq("id",Number(body.id));if(error)throw error;await audit("bans.unban",String(body.id));return out({ok:true},200,origin);}
  if(action==="flags.list"){const {data,error}=await db.from("vortex_feature_flags").select("*").order("key");if(error)throw error;return out(data??[],200,origin);}
  if(action==="flags.save"){const key=String(body.key??"").trim();if(!/^[a-z0-9_]{2,64}$/i.test(key))return out({message:"مفتاح الميزة غير صالح"},400,origin);const {error}=await db.from("vortex_feature_flags").upsert({key,label:String(body.label??key).slice(0,100),description:String(body.description??"").slice(0,500),enabled:body.enabled===true,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:"key"});if(error)throw error;await audit("flags.save",key);return out({ok:true},200,origin);}
- if(action==="tickets.list"){const {data,error}=await db.from("vortex_tickets").select("*").order("created_at",{ascending:false}).limit(500);if(error)throw error;return out(data??[],200,origin);}
- if(action==="tickets.save"||action==="tickets.update"){const id=Number(body.id);const patch:any={updated_at:new Date().toISOString()};if(["open","in_progress","resolved","closed"].includes(body.status))patch.status=body.status;if(["low","normal","high","urgent"].includes(body.priority))patch.priority=body.priority;const {error}=await db.from("vortex_tickets").update(patch).eq("id",id);if(error)throw error;await audit("tickets.update",String(id),patch);return out({ok:true},200,origin);}
- if(action==="tickets.delete"){const id=Number(body.id);if(!Number.isSafeInteger(id)||id<=0)return out({message:"رقم التذكرة غير صالح"},400,origin);const {data:ticket,error:readError}=await db.from("vortex_tickets").select("id,status,subject").eq("id",id).maybeSingle();if(readError)throw readError;if(!ticket)return out({message:"التذكرة غير موجودة"},404,origin);if(ticket.status!=="resolved")return out({message:"يمكن حذف التذاكر التي تم حلها فقط"},409,origin);const {error}=await db.from("vortex_tickets").delete().eq("id",id);if(error)throw error;await audit("tickets.delete",String(id),{subject:ticket.subject});return out({ok:true},200,origin);}
+ if(action==="tickets.list"){const {data,error}=await db.from("vortex_support_tickets").select("*").order("created_at",{ascending:false}).limit(500);if(error)throw error;return out(data??[],200,origin);}
+ if(action==="tickets.save"||action==="tickets.update"){const id=Number(body.id);const patch:any={updated_at:new Date().toISOString()};if(["open","in_progress","resolved","closed"].includes(body.status))patch.status=body.status;if(["low","normal","high","urgent"].includes(body.priority))patch.priority=body.priority;if(body.assigned_to!==undefined)patch.assigned_to=String(body.assigned_to).slice(0,180)||null;const {error}=await db.from("vortex_support_tickets").update(patch).eq("id",id);if(error)throw error;await audit("tickets.update",String(id),patch);return out({ok:true},200,origin);}
+ if(action==="tickets.delete"){const id=Number(body.id);if(!Number.isSafeInteger(id)||id<=0)return out({message:"رقم التذكرة غير صالح"},400,origin);const {data:ticket,error:readError}=await db.from("vortex_support_tickets").select("id,status,subject").eq("id",id).maybeSingle();if(readError)throw readError;if(!ticket)return out({message:"التذكرة غير موجودة"},404,origin);if(ticket.status!=="resolved")return out({message:"يمكن حذف التذاكر التي تم حلها فقط"},409,origin);const {error}=await db.from("vortex_support_tickets").delete().eq("id",id);if(error)throw error;await audit("tickets.delete",String(id),{subject:ticket.subject});return out({ok:true},200,origin);}
  if(action==="audit.list"){if(user.id!==OWNER_ID)return out({message:"سجل العمليات متاح لمالك VORTEX فقط"},403,origin);const {data,error}=await db.from("vortex_admin_audit").select("id,actor_id,actor_email,action,target,details,created_at").order("created_at",{ascending:false}).limit(300);if(error)throw error;return out(data??[],200,origin);}
  if(action==="security.sessions"){return out([],200,origin);}
- if(action==="admins.list"){const users:any[]=[];for(let page=1;page<=50;page++){const {data,error}=await db.auth.admin.listUsers({page,perPage:1000});if(error)throw error;users.push(...data.users);if(data.users.length<1000)break;}return out(users.filter((u:any)=>u.app_metadata?.vortex_admin===true||u.app_metadata?.vortex_owner===true||u.app_metadata?.role==="admin").map((u:any)=>({id:u.id,email:u.email,name:u.user_metadata?.name??u.email,permissions:["stats","accounts","devices","codes","crashes","settings"],is_owner:u.app_metadata?.vortex_owner===true})),200,origin);}
- if(action==="admins.update"){const id=String(body.id??"");const perms=Array.isArray(body.permissions)?body.permissions.filter((x:string)=>["stats","devices","accounts","codes","crashes","settings"].includes(x)):[];if(!id)return out({message:"معرّف الأدمن مطلوب"},400,origin);const {error}=await db.from("vortex_admin_permissions").upsert({user_id:id,permissions:perms,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:"user_id"});if(error)throw error;await audit("admins.update",id,{permissions:perms});return out({ok:true},200,origin);}
- if(action==="admins.add"){return out({message:"إضافة مدير جديد تحتاج دعوة موثقة بالبريد من لوحة Supabase؛ لم يتم تفعيل دعوات آلية لتجنب منح صلاحيات بالخطأ."},400,origin);}
+
+ if(action==="admins.list"){
+  if(user.id!==OWNER_ID)return out({message:"إدارة المديرين متاحة لمالك VORTEX فقط"},403,origin);
+  const users:any[]=[];
+  for(let page=1;page<=50;page++){const {data,error}=await db.auth.admin.listUsers({page,perPage:1000});if(error)throw error;users.push(...data.users);if(data.users.length<1000)break;}
+  return out(users.filter((u:any)=>u.app_metadata?.vortex_admin===true||u.app_metadata?.vortex_owner===true).map((u:any)=>({id:u.id,email:u.email??"",name:u.user_metadata?.name??u.email,permissions:Array.isArray(u.app_metadata?.vortex_permissions)?u.app_metadata.vortex_permissions:[],is_owner:u.id===OWNER_ID,created_at:u.created_at,last_sign_in_at:u.last_sign_in_at})),200,origin);
+ }
+ if(action==="admins.update"){
+  if(user.id!==OWNER_ID)return out({message:"إدارة المديرين متاحة لمالك VORTEX فقط"},403,origin);
+  const id=String(body.user_id??body.id??"");
+  const allowed=["stats","devices","accounts","codes","crashes","settings"];
+  const permissions=Array.isArray(body.permissions)?[...new Set(body.permissions.filter((x:string)=>allowed.includes(x)))]:[];
+  if(!id||id===OWNER_ID)return out({message:"معرّف المدير غير صالح"},400,origin);
+  const {data:target,error:readError}=await db.auth.admin.getUserById(id);if(readError)throw readError;
+  if(!target.user||target.user.app_metadata?.vortex_owner===true)return out({message:"لا يمكن تعديل المالك الرئيسي"},400,origin);
+  const next={...(target.user.app_metadata??{}),vortex_admin:true,vortex_permissions:permissions};
+  const {error}=await db.auth.admin.updateUserById(id,{app_metadata:next});if(error)throw error;
+  await audit("admins.update",id,{permissions});return out({ok:true,permissions},200,origin);
+ }
+ if(action==="admins.add"){
+  if(user.id!==OWNER_ID)return out({message:"إضافة مدير متاحة لمالك VORTEX فقط"},403,origin);
+  const email=String(body.email??"").trim().toLowerCase(),name=String(body.name??"").trim().slice(0,120);
+  const allowed=["stats","devices","accounts","codes","crashes","settings"];
+  const permissions=Array.isArray(body.permissions)?[...new Set(body.permissions.filter((x:string)=>allowed.includes(x)))]:[];
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!permissions.length)return out({message:"أدخل بريدًا صحيحًا وصلاحية واحدة على الأقل"},400,origin);
+  const {data:invited,error}=await db.auth.admin.inviteUserByEmail(email,{data:{name}});if(error)throw error;
+  if(!invited.user)return out({message:"لم يتم إنشاء دعوة المدير"},500,origin);
+  const {error:updateError}=await db.auth.admin.updateUserById(invited.user.id,{app_metadata:{...(invited.user.app_metadata??{}),vortex_admin:true,vortex_permissions:permissions}});
+  if(updateError)throw updateError;
+  await audit("admins.add",invited.user.id,{email,permissions});
+  return out({ok:true,invited:true,email},200,origin);
+ }
  if(action==="health.check"){const [{count:installs,error:e1},{count:crashes,error:e2},{count:auditCount,error:e3}]=await Promise.all([db.from("installs").select("*",{count:"exact",head:true}),db.from("crashlog").select("*",{count:"exact",head:true}),db.from("vortex_admin_audit").select("*",{count:"exact",head:true})]);if(e1||e2||e3)throw e1||e2||e3;return out({database:true,installs:installs??0,crashes:crashes??0,audit_events:auditCount??0,checked_at:new Date().toISOString()},200,origin);}
  if(action==="smartguard.list"||action==="smartguard.get"){
-  const {data,error}=await db.from("vortex_update_events").select("release_id,device_hash,event_type,from_version,to_version,error_code,created_at").gte("created_at",new Date(Date.now()-86400000).toISOString()).order("created_at",{ascending:false}).limit(2000);
+  const {data,error}=await db.from("vortex_update_events").select("release_id,event_type,from_version,to_version,error_code,created_at").gte("created_at",new Date(Date.now()-86400000).toISOString()).order("created_at",{ascending:false}).limit(2000);
   if(error)throw error;
   const rows=data??[],count=(k:string)=>rows.filter((x:any)=>String(x.event_type).toLowerCase().includes(k)).length;
   const items=rows.map((x:any)=>({release_id:x.release_id,event_type:x.event_type,from_version:x.from_version,to_version:x.to_version,error_code:x.error_code,created_at:x.created_at}));
-  return out({devices:new Set(rows.map((x:any)=>x.device_hash)).size,events:rows.length,downloads:count("download_succeeded"),installs:count("install_succeeded"),failures:count("failed"),rollbacks:count("rollback"),items},200,origin);
+  return out({devices:new Set(rows.map((x:any)=>x.release_id).filter(Boolean)).size,events:rows.length,downloads:count("download_succeeded"),installs:count("install_succeeded"),failures:count("failed"),rollbacks:count("rollback"),items},200,origin);
  }
  if(action==="releases.list"){
   const [{data:rows,error:re},{count:installs,error:ie},{data:crashes,error:ce}]=await Promise.all([
