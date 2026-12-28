@@ -145,14 +145,22 @@ Deno.serve(async(req:Request)=>{
   return out((subs??[]).map((x:any)=>({...x,...(im.get(x.device_code)??{}),device_code:x.device_code,code:x.device_code,username:x.name??x.device_code,devices:1,max_devices:1})),200,origin);
  }
  if(action==="accounts.list"){
-  const users:any[]=[];for(let page=1;page<=50;page++){const {data,error}=await db.auth.admin.listUsers({page,perPage:1000});if(error)throw error;users.push(...data.users);if(data.users.length<1000)break;}
-  const [{data:subs,error:se},{data:devices,error:de},{data:profiles,error:pe},{data:pub,error:pu}]=await Promise.all([
-   db.from("acct_sub").select("user_id,name,until,active,max_devices,updated_at"),db.from("acct_devices").select("user_id,device_code,device_name,first_seen,last_seen"),db.from("profiles").select("id,updated_at"),db.from("pubprofile").select("user_id,username,friend_code")
+  const users:any[]=[];for(let page=1;page<=50;page++){const {data,error}=await db.auth.admin.listUsers({page,perPage:1000});if(error)throw error;if(data.users.length<1000){users.push(...data.users);break;}users.push(...data.users);}
+  const [{data:subs,error:se},{data:devices,error:de},{data:profiles,error:pe},{data:pub,error:pu},{data:external,error:xe},{data:externalDevices,error:xde}]=await Promise.all([
+   db.from("acct_sub").select("user_id,name,until,active,max_devices,updated_at"),
+   db.from("acct_devices").select("user_id,device_code,device_name,first_seen,last_seen"),
+   db.from("profiles").select("id,updated_at"),
+   db.from("pubprofile").select("user_id,username,friend_code"),
+   db.from("vortex_account_subscriptions").select("account_code,customer_email,name,until,active,max_devices,updated_at,plan_months"),
+   db.from("vortex_account_devices").select("account_code,device_code,device_name,first_seen,last_seen")
   ]);
-  if(se||de||pe||pu)throw se||de||pe||pu;
+  if(se||de||pe||pu||xe||xde)throw se||de||pe||pu||xe||xde;
   const sm=new Map((subs??[]).map((x:any)=>[x.user_id,x])),pm=new Map((pub??[]).map((x:any)=>[x.user_id,x])),pc=new Map((profiles??[]).map((x:any)=>[x.id,x]));
   const dc=new Map<string,any[]>();for(const d of devices??[]){const a=dc.get(d.user_id)??[];a.push(d);dc.set(d.user_id,a);}
-  return out(users.map((u:any)=>{const s:any=sm.get(u.id),p:any=pm.get(u.id),ds=dc.get(u.id)??[];return {code:u.id,user_id:u.id,username:s?.name??p?.username??u.user_metadata?.username??u.email??"مستخدم",email:u.email??"",phone:u.phone??"",active:s?.active??true,until:s?.until??null,max_devices:s?.max_devices??2,devices:ds.length,device_list:ds,friend_code:p?.friend_code??null,created_at:u.created_at,last_sign_in_at:u.last_sign_in_at,profile_updated_at:(pc.get(u.id) as any)?.updated_at??null,has_subscription:!!s,auth_user:true};}),200,origin);
+  const rows=users.map((u:any)=>{const s:any=sm.get(u.id),p:any=pm.get(u.id),ds=dc.get(u.id)??[];return {code:u.id,user_id:u.id,username:s?.name??p?.username??u.user_metadata?.username??u.email??"مستخدم",email:u.email??"",phone:u.phone??"",active:s?.active??true,until:s?.until??null,max_devices:s?.max_devices??2,devices:ds.length,device_list:ds,friend_code:p?.friend_code??null,created_at:u.created_at,last_sign_in_at:u.last_sign_in_at,profile_updated_at:(pc.get(u.id) as any)?.updated_at??null,has_subscription:!!s,auth_user:true};});
+  const externalMap=new Map<string,any[]>();for(const d of externalDevices??[]){const a=externalMap.get(d.account_code)??[];a.push(d);externalMap.set(d.account_code,a);}
+  for(const sub of external??[]){const ds=externalMap.get(sub.account_code)??[];rows.push({code:sub.account_code,account_code:sub.account_code,user_id:null,username:sub.name??sub.customer_email??sub.account_code,email:sub.customer_email??"",phone:"",active:sub.active,until:sub.until,max_devices:sub.max_devices??2,devices:ds.length,device_list:ds,created_at:sub.updated_at,last_sign_in_at:null,friend_code:sub.account_code,has_subscription:true,auth_user:false,plan_months:sub.plan_months});}
+  return out(rows,200,origin);
  }
  if(action==="accounts.save"){
   let id=String(body.user_id??body.code??"").trim();
