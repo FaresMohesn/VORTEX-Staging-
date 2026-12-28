@@ -1,21 +1,143 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b12"><title>تذكرة الدعم | VORTEX</title>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b12">
+<title>تذكرة الدعم | VORTEX</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#090b12;color:#f5f6fb;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:22px}.wrap{width:min(100%,650px)}.brand{color:#a78bfa;font-weight:800;letter-spacing:2px;margin-bottom:10px}.card{background:#11151f;border:1px solid #292f3d;border-radius:22px;padding:26px;box-shadow:0 18px 60px #0005}h1{margin:0 0 8px;font-size:28px}.muted{color:#9ba3b5;line-height:1.8;margin:0 0 22px}.field{margin:15px 0}.field label{display:block;color:#c5cad5;margin-bottom:8px}.field input,.field select,.field textarea{width:100%;background:#0b0e16;border:1px solid #303747;color:#f5f6fb;border-radius:12px;padding:14px;font:inherit;outline:none}.field textarea{min-height:150px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:#8b5cf6}button{border:0;border-radius:12px;padding:14px 22px;background:#7650d9;color:white;font:inherit;font-weight:700;cursor:pointer;width:100%}button:disabled{opacity:.6;cursor:wait}.msg{margin-top:16px;padding:13px;border-radius:12px;display:none;line-height:1.7}.success{display:block;background:#123528;color:#a7f3d0}.error{display:block;background:#421f28;color:#fecdd3}.trap{position:absolute;left:-10000px;opacity:0}.foot{color:#717b8e;text-align:center;margin-top:18px;font-size:12px}
-</style></head><body><main class="wrap"><div class="brand">VORTEX</div><div class="card"><h1>مركز الدعم والمساعدة</h1><p class="muted">عندك مشكلة أو شكوى أو اقتراح؟ ابعتلنا التفاصيل، وفريق VORTEX هيراجع طلبك ويتواصل معاك لو أضفت وسيلة للتواصل.</p>
-<form id="ticketForm"><div class="field"><label for="category">نوع الطلب</label><select id="category" required><option value="support">طلب مساعدة</option><option value="complaint">شكوى</option><option value="suggestion">اقتراح</option></select></div>
-<div class="field"><label for="subject">عنوان الطلب</label><input id="subject" maxlength="140" required placeholder="مثال: مشكلة في تسجيل الدخول"></div>
-<div class="field"><label for="requester">اسمك أو بريد للتواصل (اختياري)</label><input id="requester" maxlength="180" placeholder="اسمك أو بريدك الإلكتروني"></div>
-<div class="field"><label for="whatsapp">رقم واتساب للتواصل (اختياري)</label><input id="whatsapp" type="tel" inputmode="tel" maxlength="30" autocomplete="tel" placeholder="مثال: +2010XXXXXXXX"></div>
-<div class="field"><label for="body">اشرح المشكلة أو طلبك</label><textarea id="body" minlength="10" maxlength="6000" required placeholder="اكتب التفاصيل والخطوات التي أدت للمشكلة..."></textarea></div>
-<div class="trap" aria-hidden="true"><label>لا تملأ هذا الحقل<input id="website" tabindex="-1" autocomplete="off"></label></div>
-<button id="send" type="submit">إرسال الطلب</button><div id="msg" class="msg" role="status"></div></form></div><div class="foot">VORTEX Support · لا ترسل كلمات المرور أو رموز التحقق داخل التذكرة.</div></main>
+*{box-sizing:border-box}
+body{margin:0;background:#090b12;color:#f5f6fb;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:22px}
+.wrap{width:min(100%,680px)}
+.brand{color:#a78bfa;font-weight:800;letter-spacing:2px;margin-bottom:10px}
+.card{background:#11151f;border:1px solid #292f3d;border-radius:22px;padding:26px;box-shadow:0 18px 60px #0005}
+h1{margin:0 0 8px;font-size:28px}
+.muted{color:#9ba3b5;line-height:1.8;margin:0 0 22px}
+.field{margin:15px 0}
+.field label{display:block;color:#c5cad5;margin-bottom:8px}
+.field input,.field select,.field textarea{width:100%;background:#0b0e16;border:1px solid #303747;color:#f5f6fb;border-radius:12px;padding:14px;font:inherit;outline:none;min-width:0}
+.field textarea{min-height:150px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#8b5cf6}
+.phone-row{display:grid;grid-template-columns:minmax(130px,.7fr) minmax(0,1.3fr);gap:9px}
+button{border:0;border-radius:12px;padding:14px 22px;background:#7650d9;color:white;font:inherit;font-weight:700;cursor:pointer;width:100%}
+button:disabled{opacity:.6;cursor:wait}
+.msg{margin-top:16px;padding:13px;border-radius:12px;display:none;line-height:1.7}
+.success{display:block;background:#123528;color:#a7f3d0}
+.error{display:block;background:#421f28;color:#fecdd3}
+.trap{position:absolute;left:-10000px;opacity:0}
+.foot{color:#717b8e;text-align:center;margin-top:18px;font-size:12px}
+@media(max-width:480px){.card{padding:19px}.phone-row{grid-template-columns:1fr 1fr}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">VORTEX</div>
+  <div class="card">
+    <h1>مركز الدعم والمساعدة</h1>
+    <p class="muted">عندك مشكلة أو شكوى أو اقتراح؟ ابعتلنا التفاصيل. البريد الإلكتروني ورقم واتساب اختياريان، ومش مطلوب أي كلمة مرور أو رمز تحقق.</p>
+    <form id="ticketForm">
+      <div class="field">
+        <label for="category">نوع الطلب</label>
+        <select id="category" required>
+          <option value="support">طلب مساعدة</option>
+          <option value="complaint">شكوى</option>
+          <option value="suggestion">اقتراح</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="subject">عنوان الطلب</label>
+        <input id="subject" maxlength="140" required placeholder="مثال: مشكلة في تسجيل الدخول">
+      </div>
+      <div class="field">
+        <label for="requester">البريد الإلكتروني للتواصل (اختياري)</label>
+        <input id="requester" type="email" maxlength="180" autocomplete="email" placeholder="name@example.com">
+      </div>
+      <div class="field">
+        <label for="whatsapp">رقم واتساب (اختياري)</label>
+        <div class="phone-row">
+          <select id="countryCode" aria-label="مفتاح الدولة">
+            <option value="+20" selected>مصر (+20)</option>
+            <option value="+966">السعودية (+966)</option>
+            <option value="+971">الإمارات (+971)</option>
+            <option value="+965">الكويت (+965)</option>
+            <option value="+974">قطر (+974)</option>
+            <option value="+962">الأردن (+962)</option>
+            <option value="+973">البحرين (+973)</option>
+            <option value="+968">عُمان (+968)</option>
+            <option value="+1">أمريكا / كندا (+1)</option>
+            <option value="+44">بريطانيا (+44)</option>
+            <option value="+49">ألمانيا (+49)</option>
+            <option value="+33">فرنسا (+33)</option>
+            <option value="+90">تركيا (+90)</option>
+            <option value="+212">المغرب (+212)</option>
+            <option value="+213">الجزائر (+213)</option>
+            <option value="+216">تونس (+216)</option>
+          </select>
+          <input id="whatsapp" type="tel" inputmode="numeric" maxlength="24" autocomplete="tel-national" placeholder="رقم الموبايل">
+        </div>
+        <small class="muted">اكتب الرقم المحلي فقط. لو بيبدأ بصفر، النموذج هيشيل الصفر تلقائيًا.</small>
+      </div>
+      <div class="field">
+        <label for="body">اشرح المشكلة أو طلبك</label>
+        <textarea id="body" minlength="10" maxlength="6000" required placeholder="اكتب التفاصيل والخطوات التي أدت للمشكلة..."></textarea>
+      </div>
+      <div class="trap" aria-hidden="true">
+        <label for="website">لا تملأ هذا الحقل</label>
+        <input id="website" tabindex="-1" autocomplete="off">
+      </div>
+      <button id="send" type="submit">إرسال الطلب</button>
+      <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+  <div class="foot">VORTEX Support · لا ترسل كلمات المرور أو رموز التحقق داخل التذكرة.</div>
+</main>
 <script>
-const endpoint="https://knaegehlrhzjesjtnnel.supabase.co/functions/v1/vortex-admin",apiKey="sb_publishable_38Gur2cD5D3dseEnHjz0pg_Fmt24BvH";
-const form=document.getElementById("ticketForm"),button=document.getElementById("send"),msg=document.getElementById("msg");
-form.addEventListener("submit",async e=>{e.preventDefault();button.disabled=true;button.textContent="جارٍ إرسال الطلب...";msg.className="msg";msg.textContent="";
-try{const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":apiKey},body:JSON.stringify({action:"tickets.create",category:document.getElementById("category").value,subject:document.getElementById("subject").value.trim(),requester:document.getElementById("requester").value.trim(),whatsapp:document.getElementById("whatsapp").value.trim(),body:document.getElementById("body").value.trim(),website:document.getElementById("website").value})});
-const data=await res.json();if(!res.ok)throw new Error(data.message||"تعذر إرسال الطلب");msg.className="msg success";msg.textContent=data.ticket_id?"تم إرسال طلبك بنجاح. رقم التذكرة: #"+data.ticket_id:"تم استلام الطلب.";form.reset();
-}catch(err){msg.className="msg error";msg.textContent=err.message||"حدث خطأ أثناء الإرسال. حاول مرة أخرى."}
-finally{button.disabled=false;button.textContent="إرسال الطلب"}});
-</script></body></html>
+"use strict";
+const endpoint="https://mokaoneuwozufakrcjnp.supabase.co/functions/v1/vortex-admin";
+const apiKey="sb_publishable_hHVXoKrLeug-UeQ3-cpgGg_mptz17MN";
+const form=document.getElementById("ticketForm");
+const button=document.getElementById("send");
+const msg=document.getElementById("msg");
+const el=id=>document.getElementById(id);
+form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!form.reportValidity())return;
+  const rawPhone=el("whatsapp").value.replace(/\D/g,"").replace(/^0+/,"");
+  const whatsapp=rawPhone?el("countryCode").value+rawPhone:"";
+  const email=el("requester").value.trim().toLowerCase();
+  button.disabled=true;
+  button.textContent="جارٍ إرسال الطلب...";
+  msg.className="msg";
+  msg.textContent="";
+  try{
+    const response=await fetch(endpoint,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","apikey":apiKey},
+      body:JSON.stringify({
+        action:"tickets.create",
+        category:el("category").value,
+        subject:el("subject").value.trim(),
+        requester:email,
+        whatsapp,
+        body:el("body").value.trim(),
+        website:el("website").value
+      })
+    });
+    let data={};
+    try{data=await response.json()}catch{}
+    if(!response.ok)throw new Error(data.message||"تعذر إرسال الطلب");
+    msg.className="msg success";
+    msg.textContent=data.ticket_id?"تم إرسال طلبك بنجاح. رقم التذكرة: #"+data.ticket_id:"تم استلام الطلب.";
+    form.reset();
+    el("countryCode").value="+20";
+  }catch(error){
+    msg.className="msg error";
+    msg.textContent=error.message||"حدث خطأ أثناء الإرسال. حاول مرة أخرى.";
+  }finally{
+    button.disabled=false;
+    button.textContent="إرسال الطلب";
+  }
+});
+</script>
+</body>
+</html>
