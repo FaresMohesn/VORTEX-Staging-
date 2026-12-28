@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VORTEX Admin — لوحة التحكم</title>
+<style>
+:root{color-scheme:dark;--bg:#090a0f;--panel:#11131b;--panel2:#171a24;--line:#242735;--text:#f4f5fb;--muted:#858b9d;--red:#e5242b;--purple:#8755ef;--blue:#4295ff;--green:#21bd86;--amber:#e8a43b}
+*{box-sizing:border-box}html{min-height:100%;overflow-x:hidden;scroll-behavior:auto}body{margin:0;min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;background:var(--bg);color:var(--text);font:14px "Segoe UI",Tahoma,sans-serif}.layout{min-height:100vh;min-height:100dvh}main{min-width:0;min-height:0}.content{min-width:0;overflow-x:hidden}
+button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;color:white;background:var(--purple);font-weight:700}button:disabled{opacity:.55;cursor:wait}.secondary{background:#292d3b}.danger{background:#a82b36}.success{background:#167d5a}
+input,select{width:100%;background:#0d0f16;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;outline:none}input:focus,select:focus{border-color:var(--purple)}
+.layout{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}aside{background:#0d0e14;border-left:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:24px}
+.brand{display:flex;align-items:center;gap:12px;padding:2px 8px 18px;border-bottom:1px solid var(--line)}.logo-img{width:48px;height:48px;flex:0 0 48px;object-fit:cover;border-radius:13px;box-shadow:0 0 22px #8b42ff55}.brand b{font-size:19px;letter-spacing:1px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.nav-label{color:#606678;font-size:11px;padding:0 12px;margin-bottom:-12px}.nav{display:grid;gap:6px}.nav button{background:transparent;color:#a8adbb;text-align:right;font-weight:500;display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px}.nav button .ico{width:22px;text-align:center;font-size:17px}.nav button.active,.nav button:hover{background:#1a1b26;color:white}.nav button.active{box-shadow:inset -3px 0 var(--purple)}.nav button.active .ico{color:#b79aff}
+.side-foot{margin-top:auto;border-top:1px solid var(--line);padding:18px 8px 0}.profile{display:flex;align-items:center;gap:10px}.avatar{width:35px;height:35px;border-radius:50%;background:#252a39;display:grid;place-items:center;color:#c5b3ff}.profile small{display:block;color:var(--muted);margin-top:3px}
+main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:#0b0c12}.topbar .crumb{font-size:16px;font-weight:700}.top-actions{display:flex;align-items:center;gap:12px}.search{width:min(300px,35vw)}.icon-btn{background:#171923;border:1px solid var(--line);padding:9px 12px}
+.content{max-width:1440px;margin:auto;padding:30px}.page-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:24px}.page-head h1{font-size:27px;margin:0 0 7px}.muted{color:var(--muted)}.page-head p{margin:0;color:var(--muted)}
+.period{display:flex;gap:4px;background:#151720;border:1px solid var(--line);padding:4px;border-radius:10px}.period button{background:transparent;color:var(--muted);padding:7px 12px;font-weight:500}.period button.active{background:#303241;color:white}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}.kpi,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px}.kpi{padding:19px;min-height:132px}.kpi-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}.kpi-icon{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:#29203d;color:#b99aff}.kpi:nth-child(2) .kpi-icon{background:#142b45;color:#6cb8ff}.kpi:nth-child(3) .kpi-icon{background:#17352d;color:#5ce0b0}.kpi:nth-child(4) .kpi-icon{background:#392b17;color:#ffc66c}.kpi strong{display:block;font-size:29px;margin-top:12px;letter-spacing:.3px}.kpi-foot{font-size:11px;color:var(--muted);margin-top:4px}
+.cols{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:16px;margin-bottom:18px}.panel{padding:20px;min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}.panel-head h2{font-size:16px;margin:0}.panel-head span{font-size:12px;color:var(--muted)}
+.chart{height:250px;display:flex;align-items:end;gap:14px;padding:16px 8px 0;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,#252836 60px)}.bar-wrap{flex:1;height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:8px;min-width:0}.bar{width:min(38px,75%);border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#a47aff,#5630a4);min-height:5px;box-shadow:0 0 20px #8755ef22}.bar-wrap small{font-size:10px;color:var(--muted)}
+.breakdown{display:grid;gap:19px}.break-row .labels{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}.track{height:7px;border-radius:8px;background:#252836;overflow:hidden}.fill{height:100%;border-radius:8px;background:var(--purple)}.break-row:nth-child(2) .fill{background:var(--blue)}.break-row:nth-child(3) .fill{background:var(--green)}
+.table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;min-width:620px}.table th{text-align:right;color:var(--muted);font-size:12px;font-weight:500;padding:12px;border-bottom:1px solid var(--line)}.table td{padding:14px 12px;border-bottom:1px solid #202330;font-size:13px}.table tr:last-child td{border:0}.pill{display:inline-block;border-radius:20px;padding:4px 9px;font-size:11px;background:#17372e;color:#61dfac}.pill.off{background:#3a2027;color:#ff9298}.pill.exp{background:#3b301c;color:#f4c66e}
+.section{display:none!important}.section.active{display:block!important}.section[hidden]{display:none!important}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}.toolbar input{max-width:330px}.toolbar button{white-space:nowrap}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.field.full{grid-column:1/-1}.form-actions{display:flex;gap:8px;margin-top:15px;flex-wrap:wrap}.form-actions a.button{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:11px;background:var(--accent,#7650d9);color:#fff;text-decoration:none;font-weight:700}.empty{padding:25px;text-align:center;color:var(--muted)}
+#status{position:fixed;bottom:18px;left:18px;max-width:min(420px,90vw);background:#222634;border:1px solid #41475c;border-radius:10px;padding:12px 16px;display:none;z-index:30;box-shadow:0 10px 30px #0008}
+#login{position:fixed;inset:0;z-index:50;background:#090a0f;display:grid;place-items:center;padding:20px}#login .box{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);padding:28px;border-radius:17px}#login h1{margin:0 0 8px}#login p{color:var(--muted);line-height:1.7;font-size:13px}#login .field{margin:15px 0}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.item{padding:14px 0;border-bottom:1px solid var(--line);line-height:1.7}.ticket-body{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0d13;border:1px solid var(--line);border-radius:10px;padding:14px;margin:8px 0;color:#e7e8f0;line-height:1.9}.ticket-detail-row td{background:#0e1018}.ticket-actions{display:flex;gap:7px;flex-wrap:wrap}.ticket-contact a{color:#b99aff;text-decoration:none}.item:last-child{border:0}.item pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0d13;padding:12px;border-radius:8px;color:#aeb4c5;font-size:11px}.mobile-menu{display:none}.help-card{background:#151923;border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.help-card summary{cursor:pointer;font-weight:700}.install-hint{color:var(--muted);font-size:12px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}.content{padding:22px}}
+@media(max-width:720px){aside{height:100dvh;max-height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}.layout{grid-template-columns:1fr}aside{position:fixed;z-index:20;inset:0 0 0 auto;width:260px;transform:translateX(105%);transition:.2s;box-shadow:-15px 0 40px #0008}aside.open{transform:translateX(0)}.mobile-menu{display:inline-block}.topbar{padding:0 15px}.content{padding:18px 13px}.page-head{align-items:start;flex-direction:column}.kpis{gap:9px}.kpi{padding:13px;min-height:115px}.kpi strong{font-size:24px}.kpi-top{font-size:11px}.kpi-icon{width:31px;height:31px}.search{width:150px}.topbar .crumb{display:none}.panel{padding:15px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+  <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#090a0f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<div id="login">
+ <div class="box">
+  <div class="brand" style="border:0;padding:0"><img class="logo-img" src="./vortex-original-logo.svg" alt="VORTEX"><div><b>VORTEX</b><small>ADMIN CONTROL CENTER · STAGING</small></div></div>
+  <h1 style="margin-top:25px">تسجيل دخول الإدارة</h1>
+  <p>لوحة إدارة VORTEX للإنتاج. سجّل الدخول بحساب المدير المصرّح له.</p>
+  <div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="admin@example.com"></div>
+  <div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+  <button id="signin" style="width:100%">دخول لوحة التحكم</button>
+ 
+  <div id="loginMsg" class="muted" style="margin-top:12px"></div>
+ </div>
+</div>
+<div class="layout">
+<aside id="sidebar">
+ <div class="brand"><img class="logo-img" src="./vortex-original-logo.svg" alt="VORTEX"><div><b>VORTEX</b><small>ADMIN CONTROL CENTER</small></div></div>
+ <div class="nav-label">القائمة الرئيسية</div>
+ <nav class="nav">
+  <button class="active" data-page="overview"><span class="ico">▦</span>نظرة عامة</button>
+  <button data-page="accounts"><span class="ico">♙</span>المشتركون بالحساب</button>
+  <button data-page="devices"><span class="ico">▣</span>اشتراكات الأجهزة</button>
+  <button data-page="codes"><span class="ico">▤</span>أكواد التفعيل</button>
+  <button data-page="crashes"><span class="ico">⌁</span>سجل الأعطال</button>
+  <button data-page="audit"><span class="ico">◷</span>سجل العمليات</button>
+  <button data-page="security"><span class="ico">⌑</span>مركز الأمان</button>
+  <button data-page="tickets"><span class="ico">✉</span>الدعم والتذاكر</button>
+  <button data-page="features"><span class="ico">✦</span>مميزات البرنامج</button>
+  <button data-page="bans"><span class="ico">⊘</span>إدارة الحظر</button>
+  <button data-page="releases"><span class="ico">⇧</span>الإصدارات</button>
+  <button data-page="smartguard"><span class="ico">⛨</span>Smart Update Guard</button>
+  <button data-page="health"><span class="ico">♥</span>حالة النظام</button>
+  <button data-page="notifications"><span class="ico">♢</span>الإشعارات والتنبيهات</button>
+  <button data-page="deviceprofile"><span class="ico">⌕</span>ملف الجهاز التفصيلي</button>
+  <button data-page="subscriptions"><span class="ico">◷</span>الاشتراكات والإيرادات 🔒</button>
+  <button data-page="analytics"><span class="ico">▥</span>التحليلات المتقدمة</button>
+  <button data-page="backup"><span class="ico">⇩</span>النسخ الاحتياطي</button>
+  <button data-page="guide"><span class="ico">ⓘ</span>دليل اللوحة</button>
+  <button data-page="admins"><span class="ico">♟</span>إدارة الأدمن</button>
+  <button data-page="settings"><span class="ico">⚙</span>الإعدادات</button>
+ </nav>
+ <div class="side-foot"><div class="profile"><div class="avatar">AD</div><div><b>مدير VORTEX</b><small>بيئة الاختبار environment</small></div></div><button id="logout" class="secondary" style="width:100%;margin-top:14px">تسجيل الخروج</button></div>
+</aside>
+<main>
+ <header class="topbar"><div class="row" style="align-items:center;gap:12px"><button class="mobile-menu secondary" id="menu">☰</button><div class="crumb" id="crumb">نظرة عامة</div></div><div class="top-actions"><input id="globalSearch" class="search" placeholder="بحث سريع..."><button id="installApp" class="icon-btn" style="display:none">＋ تثبيت التطبيق</button><button id="exportSnapshot" class="icon-btn" title="تصدير نسخة بيانات بيئة الاختبار">⇩ نسخة البيانات</button><button id="refreshAll" class="icon-btn">↻</button></div></header>
+ <div class="content">
+  <section class="section active" id="page-overview">
+   <div class="page-head"><div><h1>لوحة المعلومات</h1><p>متابعة أداء وإدارة اشتراكات VORTEX بشكل لحظي.</p></div><div class="period"><button class="active">اليوم</button><button>أسبوعي</button><button>شهري</button></div></div>
+   <div class="kpis">
+    <div class="kpi"><div class="kpi-top"><span>إجمالي المستخدمين</span><span class="kpi-icon">♙</span></div><strong id="total">—</strong><div class="kpi-foot">عدد الأجهزة المسجلة في بيئة الاختبار</div></div>
+    <div class="kpi"><div class="kpi-top"><span>نشط اليوم</span><span class="kpi-icon">⌁</span></div><strong id="today">—</strong><div class="kpi-foot">نشاط آخر 24 ساعة</div></div>
+    <div class="kpi"><div class="kpi-top"><span>نشط الأسبوع</span><span class="kpi-icon">▣</span></div><strong id="week">—</strong><div class="kpi-foot">نشاط آخر 7 أيام</div></div>
+    <div class="kpi"><div class="kpi-top"><span>أجهزة جديدة اليوم</span><span class="kpi-icon">▤</span></div><strong id="newToday">—</strong><div class="kpi-foot">أول ظهور للأجهزة خلال آخر 24 ساعة</div></div>
+   </div>
+   <div class="cols">
+    <div class="panel"><div class="panel-head"><h2>ملخص نشاط المستخدمين</h2><span>مؤشرات من قاعدة الاختبار</span></div><div class="chart" id="activityChart"></div><div class="muted" style="font-size:11px;margin-top:12px">مقارنة مؤشرات النشاط الحالية، وليست بيانات إيرادات.</div></div>
+    <div class="panel"><div class="panel-head"><h2>توزيع الاشتراكات</h2><span>حسب النوع</span></div><div class="breakdown" id="distribution"></div></div>
+   </div>
+   <div class="panel"><div class="panel-head"><h2>أحدث الاشتراكات</h2><button class="secondary" data-go="accounts">عرض الكل</button></div><div id="recent"></div></div>
+  </section>
+  <section class="section" id="page-accounts">
+   <div class="page-head"><div><h1>المشتركون بالحساب</h1><p>تفعيل وإيقاف وتمديد اشتراكات الحسابات المسجلة في بيئة الاختبار.</p></div></div>
+   <div class="panel">
+    <div class="panel-head"><h2>إدارة اشتراك حساب موجود</h2><span>بيئة الاختبار فقط</span></div><p class="muted">أدخل Friend Code موجودًا بالفعل في ملفات المستخدمين؛ هذه الخطوة لا تنشئ حساب Auth جديدًا.</p>
+    <div class="form-grid">
+     <div class="field"><label>Friend Code</label><input id="friendCode" placeholder="رقم حساب المشترك"></div>
+     <div class="field"><label>اسم المشترك / ملاحظة</label><input id="accountName" placeholder="الاسم"></div>
+     <div class="field"><label>مدة الاشتراك</label><select id="accountDuration"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option><option value="life">مدى الحياة</option></select></div>
+     <div class="field"><label>عدد الأجهزة</label><select id="maxDevices"><option>1</option><option selected>2</option><option>3</option><option>5</option></select></div>
+    </div><div class="form-actions"><button id="saveAccount">حفظ الاشتراك</button></div>
+   </div>
+   <div class="panel" style="margin-top:16px"><div class="toolbar"><input id="accountSearch" placeholder="ابحث بالاسم أو Friend Code"></div><div class="form-actions"><button class="secondary" id="bulkAccountsActivate">تفعيل المحدد</button><button class="danger" id="bulkAccountsPause">إيقاف المحدد</button><small class="muted">حتى 100 حساب.</small></div><div id="accounts"></div></div>
+  </section>
+  <section class="section" id="page-devices">
+   <div class="page-head"><div><h1>اشتراكات الأجهزة</h1><p>إدارة الاشتراكات المرتبطة بكود الجهاز.</p></div></div>
+   <div class="panel">
+    <div class="panel-head"><h2>إضافة أو تحديث جهاز</h2><span>بيئة الاختبار فقط</span></div>
+    <div class="form-grid">
+     <div class="field"><label>كود الجهاز</label><input id="device" placeholder="DEVICE-CODE"></div><div class="field"><label>الاسم / ملاحظة</label><input id="deviceName" placeholder="اسم المشترك"></div>
+     <div class="field"><label>المدة</label><select id="deviceDuration"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option><option value="life">مدى الحياة</option></select></div>
+     <div class="field"><label>الحالة</label><select id="deviceActive"><option value="true">نشط</option><option value="false">موقوف</option></select></div>
+    </div><div class="form-actions"><button id="saveDevice">حفظ الاشتراك</button></div>
+   </div>
+   <div class="panel" style="margin-top:16px"><div class="toolbar"><input id="deviceSearch" placeholder="ابحث بالاسم أو كود الجهاز"></div><div class="form-actions"><button class="secondary" id="bulkDevicesActivate">تفعيل المحدد</button><button class="danger" id="bulkDevicesPause">إيقاف المحدد</button><small class="muted">حتى 100 جهاز.</small></div><div id="devices"></div></div>
+  </section>
+  <section class="section" id="page-codes">
+   <div class="page-head"><div><h1>أكواد التفعيل</h1><p>إنشاء ومراجعة أكواد الاشتراك الأوفلاين.</p></div></div>
+   <div class="panel"><div class="form-grid"><div class="field"><label>اسم / ملاحظة</label><input id="codeName" placeholder="اسم المشترك"></div><div class="field"><label>مدة الكود</label><select id="codeDays"><option value="30">شهر</option><option value="90">3 شهور</option><option value="180">6 شهور</option><option value="365">سنة</option><option value="0">مدى الحياة</option></select></div></div><div class="form-actions"><button id="makeCode">إنشاء كود</button></div><div id="codeResult" style="font-size:22px;color:#9e82ff;margin-top:12px"></div></div>
+   <div class="panel" style="margin-top:16px"><div class="toolbar"><button id="loadCodes" class="secondary">تحديث الأكواد</button></div><div id="codes"></div></div>
+  </section>
+  <section class="section" id="page-crashes">
+   <div class="page-head"><div><h1>سجل الأعطال</h1><p>متابعة أخطاء نسخ VORTEX المسجلة في قاعدة بيئة الاختبار.</p></div><button id="loadCrashes" class="secondary">تحديث السجل</button></div>
+   <div class="panel"><div id="crashes"></div><button id="clearCrashes" class="danger" style="margin-top:12px">مسح أعطال بيئة الاختبار</button></div>
+  </section>
+  <section class="section" id="page-admins">
+   <div class="page-head"><div><h1>إدارة الأدمن</h1><p>إضافة مديرين جدد للوحة VORTEX بيئة الاختبار بصلاحيات إدارية.</p></div><button id="reloadAdmins" class="secondary">تحديث القائمة</button></div>
+   <div class="panel">
+    <div class="panel-head"><h2>إضافة أدمن جديد</h2><span class="pill">صلاحيات بيئة الاختبار</span></div>
+    <p class="muted">اكتب البريد الإلكتروني. لو الحساب موجود، هيتمنح صلاحية الأدمن. لو جديد، هنبعتله دعوة على البريد لإنشاء حسابه.</p>
+    <div class="form-grid">
+     <div class="field"><label>البريد الإلكتروني</label><input id="newAdminEmail" type="email" autocomplete="off" placeholder="admin@example.com"></div>
+     <div class="field"><label>الاسم (اختياري)</label><input id="newAdminName" maxlength="100" placeholder="اسم الأدمن"></div>
+    </div>
+    <div class="field" style="margin-top:14px"><label>صلاحيات الأدمن</label><div class="form-grid" id="newAdminPermissions" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
+     <label><input type="checkbox" value="stats" checked style="width:auto"> الإحصائيات</label>
+     <label><input type="checkbox" value="devices" style="width:auto"> إدارة الأجهزة</label>
+     <label><input type="checkbox" value="accounts" style="width:auto"> إدارة الحسابات</label>
+     <label><input type="checkbox" value="codes" style="width:auto"> أكواد التفعيل</label>
+     <label><input type="checkbox" value="crashes" style="width:auto"> سجل الأعطال</label>
+     <label><input type="checkbox" value="settings" style="width:auto"> الإعدادات</label>
+    </div></div>
+    <div class="form-actions"><button id="addAdmin">إضافة الأدمن وإرسال الدعوة عند الحاجة</button></div>
+    <p class="muted" style="font-size:11px">الدعوة تُرسل عبر Supabase Auth. لا تكتب أو تشارك كلمة مرور الأدمن هنا.</p>
+   </div>
+   <div class="panel" style="margin-top:16px">
+    <div class="panel-head"><h2>المديرون الحاليون</h2><span id="adminsCount" class="muted">—</span></div>
+    <div id="adminsList"><div class="empty">اضغط تحديث القائمة لعرض المديرين.</div></div>
+   </div>
+  </section>
+
+  <section class="section" id="page-audit"><div class="page-head"><div><h1>سجل العمليات</h1><p>تتبّع التغييرات الإدارية المسجلة على بيئة بيئة الاختبار.</p></div><button class="secondary" id="loadAudit">تحديث السجل</button></div><div class="panel"><div id="auditList"></div></div></section>
+  <section class="section" id="page-security"><div class="page-head"><div><h1>مركز الأمان</h1><p>الجلسات النشطة المسجلة في Supabase Auth — لا يتم عرض رموز الجلسات.</p></div><button class="secondary" id="loadSecurity">تحديث الجلسات</button></div><div class="panel"><div id="sessionsList"></div></div></section>
+  <section class="section" id="page-tickets"><div class="page-head"><div><h1>الدعم والتذاكر</h1><p>متابعة التذاكر الواردة وتحديث حالتها وتعيين المسؤول.</p></div><button class="secondary" id="loadTickets">تحديث</button></div><div class="panel"><div class="form-actions" style="margin-bottom:14px"><a class="button" href="./support-staging.html" target="_blank" rel="noopener">رابط نموذج الدعم العام</a></div><h2>التذاكر المفتوحة</h2><div id="ticketsList"></div></div><div class="panel" style="margin-top:16px"><h2>التذاكر التي تم حلها</h2><p class="muted">التذاكر التي تم تغيير حالتها إلى «تم الحل» تظهر هنا ويمكن إعادة فتحها عند الحاجة.</p><div id="ticketsResolvedList"></div></div></section>
+  <section class="section" id="page-features"><div class="page-head"><div><h1>مميزات البرنامج</h1><p>Feature Flags للتحكم في إتاحة المميزات من جهة الإدارة.</p></div><button class="secondary" id="loadFlags">تحديث</button></div><div class="panel"><div class="form-grid"><div class="field"><label>مفتاح الميزة</label><input id="flagKey" placeholder="new_dashboard"></div><div class="field"><label>اسم الميزة</label><input id="flagLabel" placeholder="لوحة المعلومات الجديدة"></div><div class="field full"><label>الوصف</label><input id="flagDescription" placeholder="وصف مختصر للميزة"></div><div class="field"><label>الحالة</label><select id="flagEnabled"><option value="true">مفعّلة</option><option value="false">متوقفة</option></select></div></div><div class="form-actions"><button id="saveFlag">حفظ الميزة</button></div><div id="flagsList" style="margin-top:18px"></div></div><p class="muted" style="margin-top:10px">تغيير الحالة هنا يسجل إعداد الميزة؛ يجب أن يقرأ تطبيق VORTEX هذه المفاتيح حتى يؤثر التغيير على التطبيق.</p></section>
+  <section class="section" id="page-bans"><div class="page-head"><div><h1>إدارة الحظر</h1><p>إدارة قائمة حظر أجهزة بيئة الاختبار وتوثيق السبب والمدة.</p></div><button class="secondary" id="loadBans">تحديث</button></div><div class="panel"><div class="form-grid"><div class="field"><label>كود الجهاز</label><input id="banDevice" placeholder="DEVICE-CODE"></div><div class="field"><label>سبب الحظر</label><input id="banReason" placeholder="سبب واضح للحظر"></div><div class="field"><label>تاريخ انتهاء الحظر (اختياري)</label><input id="banExpiry" type="datetime-local"></div></div><div class="form-actions"><button id="saveBan" class="danger">إضافة إلى قائمة الحظر</button></div><div id="bansList" style="margin-top:18px"></div></div><p class="muted" style="margin-top:10px">قائمة الحظر إدارية حاليًا؛ يلزم ربط فحصها بمسار تسجيل/اتصال الجهاز حتى يُمنع الجهاز فعليًا.</p></section>
+  <section class="section" id="page-releases"><div class="page-head"><div><h1>مركز التحكم في الإصدارات</h1><p>تابع انتشار نسخ VORTEX، تحكم في تفعيلها ونسبة الطرح، وارجع لإصدار سابق عند الحاجة.</p></div><button class="secondary" id="loadReleases">تحديث البيانات</button></div><div class="kpis"><div class="kpi"><div class="kpi-top">الأجهزة المسجلة</div><strong id="releaseStatInstalls">—</strong><div class="kpi-foot">إجمالي الأجهزة في بيئة الاختبار</div></div><div class="kpi"><div class="kpi-top">الإصدارات النشطة</div><strong id="releaseStatActive">—</strong><div class="kpi-foot">كل قنوات الإصدار</div></div><div class="kpi"><div class="kpi-top">تنزيلات اللوحة</div><strong id="releaseStatDownloads">—</strong><div class="kpi-foot">طلبات التنزيل من هذه الصفحة</div></div><div class="kpi"><div class="kpi-top">أعطال آخر 24 ساعة</div><strong id="releaseStatCrashes">—</strong><div class="kpi-foot">حسب نسخة البرنامج المسجلة</div></div></div><div id="releaseAlerts" style="margin-bottom:18px"></div><div class="panel"><div class="page-head" style="margin-bottom:16px"><div><h2 style="margin:0;font-size:18px">إضافة إصدار جديد</h2><p class="muted">نسخة Stable تبدأ بطرح تدريجي 10%، ونسختا Beta وبيئة الاختبار تبدأان بـ100%.</p></div></div><div class="form-grid"><div class="field"><label>رقم الإصدار</label><input id="releaseVersion" placeholder="1.2.0"></div><div class="field"><label>القناة</label><select id="releaseChannel"><option>stable</option><option>beta</option></select></div><div class="field"><label>أقل إصدار مطلوب</label><input id="releaseMinimum" placeholder="1.0.0"></div><div class="field full"><label>ملف البرنامج (Windows EXE)</label><input id="releaseFile" type="file" accept=".exe,application/vnd.microsoft.portable-executable,application/x-msdownload"><small class="muted">ملف EXE فقط — الحد الأقصى 300 ميجابايت.</small><div id="releaseFileInfo" class="muted"></div></div><div class="field full"><label>ملاحظات التحديث</label><input id="releaseNotes" placeholder="أهم التغييرات والإصلاحات"></div></div><div class="form-actions"><button id="saveRelease">رفع وإضافة الإصدار</button></div></div><div class="panel" style="margin-top:18px"><h2 style="font-size:18px;margin:0 0 8px">سجل الإصدارات والتحكم</h2><p class="muted" style="margin:0 0 14px">يمكن إيقاف النسخة أو تفعيلها، تغيير نسبة الطرح، أو الرجوع إليها. تعمل هذه الأوامر مع نسخة Windows المبنية من مصدر updater المرتبط بـبيئة الاختبار؛ النسخ المثبتة الأقدم تحتاج تثبيت نسخة Bootstrap أولًا.</p><div id="releasesList"></div></div></section>
+  <section class="section" id="page-smartguard"><div class="page-head"><div><h1>Smart Update Guard</h1><p>مراقبة أحداث التحديث والتنزيل والتثبيت والرجوع خلال آخر 24 ساعة. لا يتم عرض معرّفات الأجهزة.</p></div><button class="secondary" id="loadSmartGuard">تحديث البيانات</button></div><div class="kpis"><div class="kpi"><div class="kpi-top">الأجهزة التي أرسلت أحداثًا</div><strong id="sgDevices">—</strong><div class="kpi-foot">آخر 24 ساعة</div></div><div class="kpi"><div class="kpi-top">إجمالي الأحداث</div><strong id="sgEvents">—</strong></div><div class="kpi"><div class="kpi-top">تنزيلات ناجحة</div><strong id="sgDownloads">—</strong></div><div class="kpi"><div class="kpi-top">تثبيتات ناجحة</div><strong id="sgInstalls">—</strong></div><div class="kpi"><div class="kpi-top">فشل التثبيت</div><strong id="sgFailures">—</strong></div><div class="kpi"><div class="kpi-top">عمليات رجوع مرصودة</div><strong id="sgRollbacks">—</strong></div></div><div class="panel"><h2 style="font-size:18px;margin:0 0 12px">ملخص الأحداث</h2><div id="sgSummary" class="muted">اضغط تحديث البيانات لتحميل الإحصائيات.</div></div><div class="panel" style="margin-top:16px"><h2 style="font-size:18px;margin:0 0 12px">أحدث الأحداث</h2><div id="sgRecent" class="muted">لا توجد بيانات محملة.</div></div></section>\n  <section class="section" id="page-health"><div class="page-head"><div><h1>حالة النظام</h1><p>فحص اتصال الخدمات الأساسية ومؤشرات قاعدة بيئة الاختبار.</p></div><button class="secondary" id="runHealth">تشغيل الفحص</button></div><div class="kpis"><div class="kpi"><div class="kpi-top">قاعدة البيانات</div><strong id="healthDb">—</strong><div class="kpi-foot">اختبار استعلامات القراءة</div></div><div class="kpi"><div class="kpi-top">الأجهزة المسجلة</div><strong id="healthInstalls">—</strong></div><div class="kpi"><div class="kpi-top">سجلات الأعطال</div><strong id="healthCrashes">—</strong></div><div class="kpi"><div class="kpi-top">سجل العمليات</div><strong id="healthAudit">—</strong></div></div><div class="panel"><div id="healthChecked" class="muted">لم يتم تشغيل الفحص بعد.</div></div></section>
+
+  <section class="section" id="page-notifications">
+   <div class="page-head"><div><h1>مركز الإشعارات والتنبيهات</h1><p>تنبيهات داخل اللوحة مشتقة من بيانات بيئة الاختبار التي تم تحميلها.</p></div><button class="secondary" id="refreshNotifications">تحديث التنبيهات</button></div>
+   <div class="panel"><p class="muted">يعرض هذا القسم تنبيهات محلية داخل لوحة الإدارة مثل الاشتراكات القريبة من الانتهاء والأجهزة الموقوفة والأعطال المسجلة. لا يرسل إشعارات Push إلى الهاتف في هذه المرحلة.</p><div id="notificationsList"></div></div>
+  </section>
+  <section class="section" id="page-deviceprofile">
+   <div class="page-head"><div><h1>ملف الجهاز التفصيلي</h1><p>ابحث عن جهاز واعرض الاشتراك والبيانات المتاحة في بيئة الاختبار.</p></div></div>
+   <div class="panel"><div class="toolbar"><input id="profileDeviceSearch" placeholder="كود الجهاز أو اسم المشترك"></div><div id="deviceProfileResult" class="empty">اكتب كود الجهاز أو الاسم لعرض التفاصيل.</div></div>
+   <div class="panel" style="margin-top:14px"><h2>ماذا يعرض هذا الملف؟</h2><p class="muted">يعرض بيانات الاشتراك الموجودة في جدول الأجهزة والحسابات المرتبطة إذا توفرت. سجل أول وآخر ظهور ونظام التشغيل يحتاجان أن يرسلهما تطبيق VORTEX إلى قاعدة بيئة الاختبار؛ لن نخمن بيانات غير مسجلة.</p></div>
+   <div class="panel" style="margin-top:14px"><div class="panel-head"><h2>أجهزة VORTEX المسجلة بموافقة المستخدم</h2><button class="secondary" id="loadInstallDevices">تحديث الأجهزة المسجلة</button></div><p class="muted">يظهر هنا بريد حساب المشترك المرتبط بالجهاز من بيانات حسابات VORTEX. إذا ارتبط الجهاز بأكثر من حساب فستظهر عناوين البريد المرتبطة به، ولن يظهر كود الجهاز.</p><div id="installDevices" class="empty">اضغط تحديث لعرض الأجهزة المسجلة.</div></div>
+  </section>
+  <section class="section" id="page-subscriptions">
+   <div class="page-head"><div><h1>مركز الاشتراكات والإيرادات</h1><p>قسم خاص بمالك VORTEX لمتابعة الاشتراكات والمدفوعات المسجلة.</p></div><button class="secondary" id="refreshSubscriptions">تحديث</button></div>
+   <div class="kpis"><div class="kpi"><div class="kpi-top">تنتهي خلال 7 أيام</div><strong id="expiringCount">—</strong></div><div class="kpi"><div class="kpi-top">منتهية</div><strong id="expiredCount">—</strong></div><div class="kpi"><div class="kpi-top">موقوفة</div><strong id="pausedCount">—</strong></div><div class="kpi"><div class="kpi-top">إجمالي السجلات</div><strong id="subscriptionCount">—</strong></div></div>
+   <div class="panel"><div id="subscriptionsList"></div><p class="muted">المتابعة من بيانات بيئة الاختبار. تسجيل المدفوعات هنا يدوي ولا يعني تحصيلًا إلكترونيًا.</p></div><div class="panel" style="margin-top:16px"><h2>ملخص الإيرادات — خاص بمالك VORTEX</h2><p class="muted">المبالغ المسجلة يدويًا فقط؛ لا يتم تخمين مدفوعات غير مسجلة.</p><div id="financeSummary" class="kpis"></div><h3 style="margin-top:18px">تسجيل دفعة</h3><div class="form-grid"><div class="field"><label>بريد المشترك (اختياري)</label><input id="paymentEmail" type="email"></div><div class="field"><label>المبلغ</label><input id="paymentAmount" type="number" min="0.01" step="0.01"></div><div class="field"><label>العملة</label><select id="paymentCurrency"><option value="EGP">EGP جنيه</option><option value="USD">USD دولار</option><option value="SAR">SAR ريال</option></select></div><div class="field"><label>طريقة الدفع</label><select id="paymentMethod"><option value="cash">نقدًا</option><option value="instapay">إنستاباي</option><option value="vodafone_cash">فودافون كاش</option><option value="bank_transfer">تحويل بنكي</option><option value="card">بطاقة</option><option value="other">أخرى</option></select></div><div class="field"><label>مرجع العملية</label><input id="paymentReference" maxlength="120"></div><div class="field"><label>تاريخ الدفع</label><input id="paymentDate" type="datetime-local"></div><div class="field full"><label>ملاحظة</label><input id="paymentNote" maxlength="500"></div></div><div class="form-actions"><button id="savePayment">تسجيل الدفعة</button></div><div id="paymentsList" style="margin-top:16px"></div></div>
+  </section>
+  <section class="section" id="page-analytics">
+   <div class="page-head"><div><h1>التحليلات المتقدمة</h1><p>مؤشرات الاستخدام حسب الإصدار والنشاط؛ لا يتم جمع الدولة أو عنوان IP.</p></div><button class="secondary" id="refreshAnalytics">تحديث التحليلات</button></div>
+   <div class="cols"><div class="panel"><h2>أكثر الإصدارات ظهورًا</h2><div id="versionAnalytics"></div></div><div class="panel"><h2>الموقع الجغرافي</h2><div class="empty">غير مُجمّع احتراماً للخصوصية؛ لا يرسل البرنامج الدولة أو عنوان IP.</div></div></div>
+   <div class="panel"><h2>مؤشرات النشاط</h2><p class="muted">تعتمد على سجلات installs المتاحة (الإصدار والدولة ووقت أول/آخر ظهور). لا تعرض إيرادات أو احتفاظًا طويل الأجل ما لم يتم جمع بياناته من التطبيق.</p><div id="analyticsSummary"></div></div>
+  </section>
+  <section class="section" id="page-backup">
+   <div class="page-head"><div><h1>النسخ الاحتياطي والتصدير</h1><p>إنشاء ملف JSON يدوي من بيانات بيئة الاختبار المتاحة.</p></div></div>
+   <div class="panel"><h2>تصدير نسخة بيانات</h2><p class="muted">ينزّل ملف JSON يدويًا يضم بيانات بيئة الاختبار المتاحة مثل الحسابات والأجهزة والأكواد والأعطال والتذاكر والإعدادات والإصدارات وسجل العمليات. هذا تصدير بيانات وليس نسخة PostgreSQL كاملة أو استعادة تلقائية.</p><button id="backupExport">تنزيل نسخة JSON الآن</button><div id="backupInfo" class="item muted">لم يتم إنشاء تصدير من هذا القسم بعد.</div></div>
+   <div class="panel" style="margin-top:14px"><h2>حماية النسخ</h2><p class="muted">احتفظ بالملف في مكان آمن ولا تشاركه؛ قد يحتوي على بيانات تعريفية للمشتركين والأجهزة. لا يوجد استيراد أو استعادة تلقائية لتجنب استبدال بيانات بيئة الاختبار بالخطأ.</p></div>
+  </section>
+  <section class="section" id="page-guide">
+   <div class="page-head"><div><h1>دليل لوحة VORTEX</h1><p>شرح وظيفة كل قسم وما الذي يحتاج ربطًا إضافيًا داخل برنامج VORTEX.</p></div></div>
+   <div class="panel">
+    <div class="item"><b>نظرة عامة:</b> ملخص المستخدمين النشطين والأجهزة الجديدة وتوزيع الاشتراكات. تعتمد الأرقام على جداول بيئة الاختبار.</div>
+    <div class="item"><b>المشتركون بالحساب:</b> البحث باستخدام Friend Code وتعديل مدة الاشتراك وحالته والحد الأقصى للأجهزة. لا ينشئ حساب Auth جديدًا.</div>
+    <div class="item"><b>اشتراكات الأجهزة:</b> إنشاء أو تحديث سجل اشتراك جهاز وتفعيله أو إيقافه أو تمديده.</div>
+    <div class="item"><b>أكواد التفعيل:</b> إنشاء أكواد بمدة محددة ومراجعة استخدامها. قبول الكود داخل التطبيق يعتمد على آلية التحقق الموجودة في VORTEX.</div>
+    <div class="item"><b>سجل الأعطال:</b> عرض الأخطاء التي يرسلها التطبيق إلى سجل crashlog. المسح يزيل سجلات بيئة الاختبار نهائيًا بعد التأكيد.</div>
+    <div class="item"><b>سجل العمليات:</b> مراجعة الأحداث الإدارية التي تسجلها العمليات المربوطة حاليًا بسجل التدقيق؛ ليس كل تغيير قديمًا مضمون التسجيل.</div>
+    <div class="item"><b>مركز الأمان:</b> عرض جلسات Auth المسجلة دون كشف رموز الجلسات. إبطال الجلسات الفردية غير متاح من هذه الواجهة حاليًا.</div>
+    <div class="item"><b>الدعم والتذاكر:</b> مراجعة التذاكر وتغيير حالتها. استقبال تذاكر المستخدمين يتطلب ربط نموذج الدعم داخل التطبيق.</div>
+    <div class="item"><b>مميزات البرنامج:</b> إعداد Feature Flags لتشغيل أو إيقاف ميزات؛ يلزم أن يقرأ العميل هذه المفاتيح ليظهر أثرها.</div>
+    <div class="item"><b>إدارة الحظر:</b> تسجيل حظر إداري مع السبب والمدة. المنع الفعلي يتطلب فحص قائمة الحظر عند اتصال الجهاز بالخادم.</div>
+    <div class="item"><b>الإصدارات:</b> تسجيل أرقام الإصدارات وقنواتها وروابطها وملاحظاتها؛ النشر والتحديث التلقائي يحتاجان نظام توزيع داخل العميل.</div>
+    <div class="item"><b>حالة النظام:</b> فحص اتصال قاعدة بيئة الاختبار والجداول التي يعتمد عليها فحص الصحة.</div>
+    <div class="item"><b>الإشعارات:</b> تنبيهات داخل اللوحة من البيانات المحملة. Push للهاتف يحتاج إعداد خدمة إشعارات وموافقة المستخدم.</div>
+    <div class="item"><b>ملف الجهاز:</b> يجمع تفاصيل السجل المتاح للجهاز والحساب المرتبط. لا يخترع بيانات غير موجودة.</div>
+    <div class="item"><b>مركز الاشتراكات:</b> يصنف الاشتراكات إلى قريبة الانتهاء ومنتهية وموقوفة لتسهيل المتابعة.</div>
+    <div class="item"><b>التحليلات:</b> يعرض توزيع الإصدارات والدول والنشاط بناءً على installs فقط.</div>
+    <div class="item"><b>النسخ الاحتياطي:</b> ينزّل تصدير JSON يدويًا؛ ليس جدولة Backup ولا استعادة كاملة.</div>
+    <div class="item"><b>إدارة الأدمن:</b> دعوة مديرين ومنحهم صلاحيات بحسب الأقسام. المالك الرئيسي لا يمكن تعديل دوره من هنا.</div>
+    <div class="item"><b>الإعدادات:</b> إدارة جلسة المدير وتغيير كلمة المرور وفحص الاتصال ببيئة بيئة الاختبار.</div>
+   </div>
+   <div class="panel" style="margin-top:14px"><h2>حالة التطبيق على الهاتف</h2><p class="muted">يمكن تثبيت اللوحة كتطبيق ويب تقدمي PWA من متصفح الهاتف، مع أيقونة وفتح مستقل وشاشة كاملة. البيانات تتطلب اتصال إنترنت وتسجيل دخول؛ التخزين المؤقت لا يحفظ صفحات الإدارة أو بيانات الحسابات دون اتصال.</p></div>
+  </section>
+
+  <section class="section" id="page-settings">
+   <div class="page-head"><div><h1>الإعدادات</h1><p>إدارة حساب الأدمن والجلسة والاتصال ببيئة الاختبار.</p></div><button id="settingsRefresh" class="secondary">تحديث المعلومات</button></div>
+   <div class="cols">
+    <div class="panel">
+     <div class="panel-head"><h2>حساب المدير</h2><span class="pill" id="adminRole">جارٍ التحقق</span></div>
+     <div class="item"><span class="muted">البريد الإلكتروني</span><br><b id="settingsEmail">—</b></div>
+     <div class="item"><span class="muted">معرّف الحساب</span><br><small id="settingsUid">—</small></div>
+     <div class="item"><span class="muted">حالة الجلسة</span><br><b id="sessionState">—</b></div>
+     <div class="item"><span class="muted">انتهاء الجلسة</span><br><b id="sessionExpiry">—</b></div>
+     <div class="form-actions"><button id="refreshSession">تجديد جلسة الدخول</button><button id="settingsLogout" class="danger">تسجيل الخروج</button></div>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>حالة الاتصال</h2><span id="connectionBadge" class="pill exp">لم يتم الفحص</span></div>
+     <p class="muted">اختبار اتصال آمن مع خادم إدارة بيئة الاختبار دون تعديل أي بيانات.</p>
+     <div class="item">Supabase Auth: <b id="authCheck">—</b></div>
+     <div class="item">Edge Function: <b id="edgeCheck">—</b></div>
+     <div class="item">البيئة: <b>STAGING فقط</b></div>
+     <button id="testConnection">اختبار الاتصال الآن</button>
+    </div>
+   </div>
+   <div class="panel" style="margin-top:16px">
+    <div class="panel-head"><h2>الدعم والتذاكر</h2><span class="pill">متاح للجميع</span></div>
+    <p class="muted">يمكن لأي مستخدم إرسال شكوى أو طلب مساعدة أو اقتراح، حتى بدون حساب مدير. تُحفظ الرسائل في نظام التذاكر ليتمكن فريق الدعم من متابعتها.</p>
+    <div class="form-actions"><a class="button" href="./support-staging.html" target="_blank" rel="noopener">فتح نموذج إرسال تذكرة</a><button class="secondary" onclick="showPage('tickets');window.vortexLoaders?.tickets?.()">عرض التذاكر الواردة</button></div>
+   </div>
+   <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><h2>تغيير كلمة المرور</h2><span class="muted">لحساب الأدمن الحالي</span></div>
+    <div class="form-grid">
+     <div class="field"><label>كلمة المرور الجديدة</label><input id="newAdminPassword" type="password" autocomplete="new-password" minlength="8" placeholder="8 أحرف على الأقل"></div>
+     <div class="field"><label>تأكيد كلمة المرور</label><input id="confirmAdminPassword" type="password" autocomplete="new-password" minlength="8" placeholder="أعد كتابة كلمة المرور"></div>
+    </div>
+    <div class="form-actions"><button id="changeAdminPassword">حفظ كلمة المرور الجديدة</button></div>
+    <p class="muted" style="font-size:11px">لن يتم عرض كلمة المرور أو تخزينها في اللوحة. التغيير يتم مباشرة عبر Supabase Auth.</p>
+   </div>
+   <div class="panel"><h2>معلومات بيئة التشغيل</h2><p class="muted">هذه اللوحة متصلة مباشرة بقاعدة بيانات VORTEX الفعلية، وتعرض حسابات مستخدمي البرنامج والأجهزة المسجلة وبيانات الاشتراك.</p><div class="item">المصادقة: Supabase Auth + app_metadata.vortex_admin</div><div class="item">واجهة الإدارة: GitHub Pages</div><div class="item">الخادم: Supabase Edge Function vortex-admin</div><div class="item">الحماية: التحقق من صلاحية الأدمن على السيرفر</div></div>
+  </section>
+  <div id="status"></div>
+ </div>
+</main>
+</div>
+<script>
+window.__vortexLoginReady=false;
+window.addEventListener("error",function(e){var m=document.getElementById("loginMsg");if(m&&!window.__vortexLoginReady){var detail=(e&&e.message)?String(e.message):"تعذر تشغيل أحد ملفات اللوحة";m.textContent="خطأ تحميل اللوحة: "+detail+" — حدّث الصفحة، ولو استمر ابعت صورة الرسالة."}});
+window.addEventListener("unhandledrejection",function(e){var m=document.getElementById("loginMsg");if(m&&!window.__vortexLoginReady){var detail=e&&e.reason&&e.reason.message?String(e.reason.message):"فشل اتصال أو تحميل خدمة الدخول";m.textContent="خطأ خدمة الدخول: "+detail}});
+window.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("signin");if(b)b.addEventListener("click",function(){if(!window.__vortexLoginReady){var m=document.getElementById("loginMsg");if(m)m.textContent="ملف تشغيل لوحة الدخول لم يكتمل تحميله. راجع اتصال الإنترنت أو مانع المحتوى."}})});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" onerror="document.getElementById('loginMsg').textContent='تعذر تحميل مكتبة تسجيل الدخول. تحقق من الاتصال أو جرّب شبكة أخرى.'"></script>
+<script>
+if(!window.supabase||typeof window.supabase.createClient!=="function"){
+ const msg=document.getElementById("loginMsg");
+ if(msg)msg.textContent="مكتبة تسجيل الدخول لم تصل من خادم المكتبة. جرّب فتح الصفحة من شبكة أخرى أو عطّل مانع المحتوى.";
+ const btn=document.getElementById("signin");if(btn){btn.disabled=true;btn.textContent="تعذر تحميل تسجيل الدخول";}
+ throw new Error("Supabase UMD library unavailable");
+}
+const createClient=window.supabase.createClient;
+const sb=createClient("https://mokaoneuwozufakrcjnp.supabase.co","sb_publishable_hHVXoKrLeug-UeQ3-cpgGg_mptz17MN");
+const OWNER_ID="703a8d69-f284-4b4b-9ce5-6a0028fae2c0";const $=id=>document.getElementById(id);let cache={accounts:[],devices:[],codes:[],stats:null,crashes:[]},currentUser=null;
+const say=m=>{const e=$("status");e.textContent=m;e.style.display="block";clearTimeout(e.t);e.t=setTimeout(()=>e.style.display="none",4000)};
+const exp=v=>{if(v==="life")return null;const d=new Date();d.setMonth(d.getMonth()+Number(v));d.setHours(23,59,59,0);return d.toISOString()};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(action,extra={}){const {data:{session}}=await sb.auth.getSession();if(!session)throw Error("انتهت الجلسة؛ سجّل الدخول مرة أخرى.");const {data,error}=await sb.functions.invoke("vortex-admin",{body:{action,...extra},headers:{Authorization:"Bearer "+session.access_token}});if(error){let detail=error.message||"تعذر الاتصال بالخادم";try{const response=error.context;if(response){const payload=await response.clone().json();detail=payload.error||payload.message||detail}}catch{}throw Error(action+" — "+detail)}if(data?.error)throw Error(data.error);return data}
+function status(a){if(!a.active)return ["موقوف","off"];if(a.until&&Date.parse(a.until)<Date.now())return ["منتهي","exp"];return ["نشط",""]}
+function pill(a){const [t,c]=status(a);return '<span class="pill '+c+'">'+t+'</span>'}
+function showPage(name){const target=$("page-"+name);if(!target){say("القسم المطلوب غير موجود.");return}if(!canOpenPage(name)){say("ليس لديك صلاحية لعرض هذا القسم.");return}document.querySelectorAll("main .content > .section").forEach(x=>{const selected=x===target;x.classList.toggle("active",selected);x.hidden=!selected;});document.querySelectorAll(".nav button").forEach(x=>{const selected=x.dataset.page===name;x.classList.toggle("active",selected);x.setAttribute("aria-current",selected?"page":"false")});$("crumb").textContent=({overview:"نظرة عامة",accounts:"المشتركون بالحساب",devices:"اشتراكات الأجهزة",codes:"أكواد التفعيل",crashes:"سجل الأعطال",settings:"الإعدادات",admins:"إدارة الأدمن",audit:"سجل العمليات",security:"مركز الأمان",tickets:"الدعم والتذاكر",features:"مميزات البرنامج",bans:"إدارة الحظر",releases:"الإصدارات",smartguard:"Smart Update Guard",health:"حالة النظام",notifications:"الإشعارات والتنبيهات",deviceprofile:"ملف الجهاز التفصيلي",subscriptions:"الاشتراكات والإيرادات",analytics:"التحليلات المتقدمة",backup:"النسخ الاحتياطي",guide:"دليل اللوحة"})[name];$("sidebar").classList.remove("open")}
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{showPage(b.dataset.page);if(b.dataset.page==="admins")loadAdmins();if(b.dataset.page==="deviceprofile"){renderDeviceProfile();window.vortexLoaders?.installs?.()};if(b.dataset.page==="subscriptions")renderSubscriptions();if(b.dataset.page==="notifications")renderNotifications();if(b.dataset.page==="analytics")renderAnalytics();if(window.vortexLoaders?.[b.dataset.page])window.vortexLoaders[b.dataset.page]() }));document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>showPage(b.dataset.go));$("menu").onclick=()=>$("sidebar").classList.toggle("open");
+const pagePermission={overview:"stats",accounts:"accounts",devices:"devices",codes:"codes",crashes:"crashes",settings:"settings",tickets:"settings",features:"settings",releases:"settings",smartguard:"settings",health:"settings",bans:"devices",notifications:"stats",deviceprofile:"devices",subscriptions:"accounts",analytics:"stats",backup:"settings",guide:"stats"};
+const ownerPages=["audit","security","subscriptions"];
+function isOwner(){return currentUser?.id===OWNER_ID&&currentUser?.app_metadata?.vortex_owner===true}
+function canOpenPage(name){if(isOwner())return true;if(name==="admins"||ownerPages.includes(name))return false;const p=pagePermission[name];return !p||Array.isArray(currentUser?.app_metadata?.vortex_permissions)&&currentUser.app_metadata.vortex_permissions.includes(p)}
+async function applyRoleAccess(){const {data:{user}}=await sb.auth.getUser();currentUser=user;const owner=isOwner();document.querySelectorAll('[data-page="admins"],[data-page="audit"],[data-page="security"],[data-page="subscriptions"]').forEach(x=>x.style.display=owner?"flex":"none");document.querySelectorAll('[data-page]').forEach(x=>{const n=x.dataset.page;if(n!=="admins")x.style.display=canOpenPage(n)?"flex":"none"});if(!canOpenPage("overview")){const first=Object.keys(pagePermission).find(canOpenPage);if(first)showPage(first)}}
+async function refresh(){
+ const results=await Promise.allSettled([api("stats.get"),api("subscribers.list"),api("accounts.list")]);
+ const [sr,dr,ar]=results;let failures=[];
+ if(sr.status==="fulfilled"){const s=sr.value;cache.stats=s;$("total").textContent=s.stats?.total??0;$("today").textContent=s.stats?.active_today??0;$("week").textContent=s.stats?.active_week??0;$("newToday").textContent=s.stats?.new_today??0;
+ const vals=[s.stats?.active_today||0,s.stats?.active_week||0,s.stats?.active_month||0,s.stats?.total||0];const max=Math.max(1,...vals);
+ $("activityChart").innerHTML=vals.map((v,i)=>'<div class="bar-wrap"><div class="bar" style="height:'+Math.max(4,v/max*90)+'%"></div><small>'+["اليوم","الأسبوع","الشهر","الإجمالي"][i]+'</small></div>').join("");
+ }else failures.push("الإحصائيات: "+sr.reason.message);
+ if(dr.status==="fulfilled")cache.devices=dr.value;else failures.push("الأجهزة: "+dr.reason.message);
+ if(ar.status==="fulfilled")cache.accounts=ar.value;else failures.push("الحسابات: "+ar.reason.message);
+ const subs=cache.devices,accts=cache.accounts;
+ if(dr.status==="fulfilled"||ar.status==="fulfilled"){
+ const all=subs.length+accts.length;const dist=[["اشتراكات الحسابات",accts.length],["اشتراكات الأجهزة",subs.length],["أجهزة الحسابات",accts.reduce((n,a)=>n+Number(a.devices||0),0)]];
+ $("distribution").innerHTML=dist.map(([n,v])=>'<div class="break-row"><div class="labels"><span>'+n+'</span><b>'+v+'</b></div><div class="track"><div class="fill" style="width:'+(v?Math.max(4,v/Math.max(1,all)*100):0)+'%"></div></div></div>').join("");
+ const recent=[...accts.map(a=>({...a,kind:"حساب",label:a.code})),...subs.map(a=>({...a,kind:"جهاز",label:a.device_code}))].slice(0,6);
+ $("recent").innerHTML=recent.length?'<div class="table-wrap"><table class="table"><thead><tr><th>المشترك / الكود</th><th>النوع</th><th>الحالة</th><th>تاريخ الانتهاء</th></tr></thead><tbody>'+recent.map(a=>'<tr><td>'+esc(a.name||a.username||a.label)+'</td><td>'+a.kind+'</td><td>'+pill(a)+'</td><td>'+(a.until?new Date(a.until).toLocaleDateString("ar-EG"):"مدى الحياة")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد اشتراكات في بيئة الاختبار حتى الآن.</div>';
+ }
+ renderAccounts();renderDevices();renderNotifications();renderSubscriptions();
+ if(failures.length)say("تم تحميل الأجزاء المتاحة. تعذر تحميل: "+failures.join(" | "));else say("تم تحديث لوحة المعلومات.");
+ }
+async function runBulkSubscriptions(kind,active){const selector=kind==="accounts"?"[data-bulk-account]:checked":"[data-bulk-device]:checked";const ids=[...document.querySelectorAll(selector)].map(x=>kind==="accounts"?x.dataset.bulkAccount:x.dataset.bulkDevice);if(!ids.length){say("حدد عناصر أولًا.");return}if(ids.length>100){say("الحد الأقصى 100 عنصر في العملية.");return}if(!confirm("سيتم "+(active?"تفعيل ":"إيقاف ")+ids.length+" عنصر. هل تريد المتابعة؟"))return;try{const r=await api("bulk.subscriptions",{kind,ids,active});say("تم تحديث "+r.updated+" عنصر.");await refresh()}catch(e){say("فشل الإجراء الجماعي: "+e.message)}}
+function renderAccounts(){const q=($("accountSearch")?.value||"").toLowerCase();const rows=cache.accounts.filter(a=>(a.code||"").toLowerCase().includes(q)||(a.username||"").toLowerCase().includes(q));$("accounts").innerHTML=rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th><input type="checkbox" id="accountSelectAll" aria-label="تحديد الكل"></th><th>معرّف الحساب</th><th>الاسم</th><th>البريد الإلكتروني</th><th>آخر تسجيل دخول</th><th>الحالة</th><th>الأجهزة</th><th>الانتهاء</th><th>إجراءات</th></tr></thead><tbody>'+rows.map(a=>'<tr><td><input type="checkbox" data-bulk-account="'+esc(a.code)+'" '+(a.has_subscription?"":"disabled")+'></td><td><small>'+esc(a.code)+'</small></td><td>'+esc(a.username)+'</td><td>'+esc(a.email||"—")+'</td><td>'+ (a.last_sign_in_at?new Date(a.last_sign_in_at).toLocaleString("ar-EG"):"لم يسجل دخول") +'</td><td>'+pill(a)+'</td><td>'+a.devices+'/'+a.max_devices+'</td><td>'+(a.until?new Date(a.until).toLocaleDateString("ar-EG"):"مدى الحياة")+'</td><td><div class="row"><button data-at="'+esc(a.code)+'" class="secondary">تبديل الحالة</button><button data-ae="'+esc(a.code)+'">+ شهر</button><button data-al="'+esc(a.code)+'" class="secondary">مدى الحياة</button><button data-ad="'+esc(a.code)+'" class="danger">حذف</button></div></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد حسابات مسجلة في Supabase Auth حتى الآن.</div>';
+ const all=$("accountSelectAll");if(all)all.onchange=()=>document.querySelectorAll("[data-bulk-account]:not(:disabled)").forEach(x=>x.checked=all.checked);$("bulkAccountsActivate").onclick=()=>runBulkSubscriptions("accounts",true);$("bulkAccountsPause").onclick=()=>runBulkSubscriptions("accounts",false);
+ $("accounts").querySelectorAll("[data-at]").forEach(b=>b.onclick=async()=>{const a=cache.accounts.find(x=>x.code===b.dataset.at);await api("accounts.save",{code:a.code,name:a.username,until:a.until,active:!a.active,max_devices:a.max_devices});await refresh()});
+ $("accounts").querySelectorAll("[data-ae]").forEach(b=>b.onclick=async()=>{const a=cache.accounts.find(x=>x.code===b.dataset.ae);const d=a.until&&Date.parse(a.until)>Date.now()?new Date(a.until):new Date();d.setMonth(d.getMonth()+1);await api("accounts.save",{code:a.code,name:a.username,until:d.toISOString(),active:true,max_devices:a.max_devices});await refresh()});
+ $("accounts").querySelectorAll("[data-al]").forEach(b=>b.onclick=async()=>{const a=cache.accounts.find(x=>x.code===b.dataset.al);await api("accounts.save",{code:a.code,name:a.username,until:null,active:true,max_devices:a.max_devices});await refresh()});
+ $("accounts").querySelectorAll("[data-ad]").forEach(b=>b.onclick=async()=>{if(confirm("حذف اشتراك بيئة الاختبار؟")){await api("accounts.delete",{code:b.dataset.ad});await refresh()}});
+}
+function renderDevices(){const q=($("deviceSearch")?.value||"").toLowerCase();const rows=cache.devices.filter(a=>(a.device_code||"").toLowerCase().includes(q)||(a.name||"").toLowerCase().includes(q));$("devices").innerHTML=rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th><input type="checkbox" id="deviceSelectAll" aria-label="تحديد الكل"></th><th>كود الجهاز</th><th>الاسم</th><th>الحالة</th><th>الانتهاء</th><th>إجراءات</th></tr></thead><tbody>'+rows.map(a=>'<tr><td><input type="checkbox" data-bulk-device="'+esc(a.device_code)+'"></td><td>'+esc(a.device_code)+'</td><td>'+esc(a.name)+'</td><td>'+pill(a)+'</td><td>'+(a.until?new Date(a.until).toLocaleDateString("ar-EG"):"مدى الحياة")+'</td><td><div class="row"><button data-dt="'+esc(a.device_code)+'" class="secondary">تبديل الحالة</button><button data-de="'+esc(a.device_code)+'">+ شهر</button><button data-dl="'+esc(a.device_code)+'" class="secondary">مدى الحياة</button><button data-dd="'+esc(a.device_code)+'" class="danger">حذف</button></div></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد أجهزة مسجلة في بيئة الاختبار.</div>';
+ const all=$("deviceSelectAll");if(all)all.onchange=()=>document.querySelectorAll("[data-bulk-device]").forEach(x=>x.checked=all.checked);$("bulkDevicesActivate").onclick=()=>runBulkSubscriptions("devices",true);$("bulkDevicesPause").onclick=()=>runBulkSubscriptions("devices",false);
+ $("devices").querySelectorAll("[data-dt]").forEach(b=>b.onclick=async()=>{const a=cache.devices.find(x=>x.device_code===b.dataset.dt);await api("subscribers.save",{device_code:a.device_code,name:a.name,until:a.until,active:!a.active});await refresh()});
+ $("devices").querySelectorAll("[data-de]").forEach(b=>b.onclick=async()=>{const a=cache.devices.find(x=>x.device_code===b.dataset.de);const d=a.until&&Date.parse(a.until)>Date.now()?new Date(a.until):new Date();d.setMonth(d.getMonth()+1);await api("subscribers.save",{device_code:a.device_code,name:a.name,until:d.toISOString(),active:true});await refresh()});
+ $("devices").querySelectorAll("[data-dl]").forEach(b=>b.onclick=async()=>{const a=cache.devices.find(x=>x.device_code===b.dataset.dl);await api("subscribers.save",{device_code:a.device_code,name:a.name,until:null,active:true});await refresh()});
+ $("devices").querySelectorAll("[data-dd]").forEach(b=>b.onclick=async()=>{if(confirm("حذف اشتراك الجهاز من بيئة الاختبار؟")){await api("subscribers.delete",{device_code:b.dataset.dd});await refresh()}});
+}
+$("saveAccount").onclick=async()=>{try{await api("accounts.save",{code:$("friendCode").value.trim().toUpperCase(),name:$("accountName").value.trim(),until:exp($("accountDuration").value),active:true,max_devices:Number($("maxDevices").value)});$("friendCode").value="";$("accountName").value="";await refresh();say("تم حفظ الاشتراك في قاعدة بيئة الاختبار.")}catch(e){say(e.message)}};
+$("saveDevice").onclick=async()=>{try{await api("subscribers.save",{device_code:$("device").value.trim().toUpperCase(),name:$("deviceName").value.trim(),until:exp($("deviceDuration").value),active:$("deviceActive").value==="true"});$("device").value="";await refresh();say("تم حفظ اشتراك الجهاز في قاعدة بيئة الاختبار.")}catch(e){say(e.message)}};
+async function loadCodes(){try{cache.codes=await api("codes.list");$("codes").innerHTML=cache.codes.length?'<div class="table-wrap"><table class="table"><thead><tr><th>الكود</th><th>الاسم</th><th>المدة</th><th>الحالة</th><th>الجهاز</th></tr></thead><tbody>'+cache.codes.map(c=>'<tr><td>'+esc(c.code)+'</td><td>'+esc(c.name)+'</td><td>'+(c.days===0?"مدى الحياة":c.days+" يوم")+'</td><td><span class="pill '+(c.used?"off":"")+'">'+(c.used?"مستخدم":"متاح")+'</span></td><td>'+esc(c.device_code||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد أكواد بعد.</div>'}catch(e){say(e.message)}}
+$("makeCode").onclick=async()=>{try{$("codeResult").textContent=await api("codes.create",{days:Number($("codeDays").value),name:$("codeName").value.trim()});await loadCodes();say("تم إنشاء كود بيئة الاختبار.")}catch(e){say(e.message)}};
+$("loadCodes").onclick=loadCodes;
+$("loadCrashes").onclick=async()=>{try{const rows=await api("crashes.list",{limit:200});$("crashes").innerHTML=rows.length?rows.map(c=>'<div class="item"><b>'+esc(c.where_at)+' · '+esc(c.version)+'</b><p>'+esc(c.message)+'</p><small class="muted">'+esc(c.os)+' · '+new Date(c.created_at).toLocaleString("ar-EG")+'</small><pre>'+esc(c.stack)+'</pre></div>').join(""):'<div class="empty">لا توجد أعطال.</div>'}catch(e){say(e.message)}};
+$("clearCrashes").onclick=async()=>{if(confirm("مسح سجل أعطال بيئة الاختبار؟")){try{await api("crashes.clear");$("crashes").innerHTML='<div class="empty">تم مسح السجل.</div>'}catch(e){say(e.message)}}};
+$("accountSearch").oninput=renderAccounts;$("deviceSearch").oninput=renderDevices;$("globalSearch").oninput=()=>{const q=$("globalSearch").value.trim();if(!q)return;const aq=cache.accounts.filter(a=>(a.code||"").toLowerCase().includes(q.toLowerCase())||(a.username||"").toLowerCase().includes(q.toLowerCase()));const dq=cache.devices.filter(a=>(a.device_code||"").toLowerCase().includes(q.toLowerCase())||(a.name||"").toLowerCase().includes(q.toLowerCase()));if(aq.length){showPage("accounts");$("accountSearch").value=q;renderAccounts()}else if(dq.length){showPage("devices");$("deviceSearch").value=q;renderDevices()}else{showPage("accounts");$("accountSearch").value=q;renderAccounts();say("لا توجد نتائج مطابقة في الحسابات أو الأجهزة.")}};
+
+async function loadAdmins(){
+ const list=$("adminsList");list.innerHTML='<div class="empty">جارٍ تحميل المديرين...</div>';
+ try{
+  const rows=await api("admins.list");
+  const labels={stats:"الإحصائيات",devices:"الأجهزة",accounts:"الحسابات",codes:"الأكواد",crashes:"الأعطال",settings:"الإعدادات"};
+  $("adminsCount").textContent=rows.length+" مدير";
+  list.innerHTML=rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th>البريد الإلكتروني</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th><th>آخر تسجيل دخول</th><th>إجراء</th></tr></thead><tbody>'+rows.map(a=>'<tr><td>'+esc(a.email)+'</td><td>'+(a.is_owner?'مالك رئيسي':'أدمن')+'</td><td>'+ (a.is_owner?'كل الصلاحيات':(a.permissions||[]).map(x=>labels[x]||x).join('، ')||'بدون صلاحيات')+'</td><td>'+(a.created_at?new Date(a.created_at).toLocaleDateString("ar-EG"):"—")+'</td><td>'+(a.last_sign_in_at?new Date(a.last_sign_in_at).toLocaleString("ar-EG"):"لم يسجل الدخول بعد")+'</td><td>'+(a.is_owner?'—':'<button class="secondary" data-edit-admin="'+esc(a.id)+'" data-perms="'+esc((a.permissions||[]).join(","))+'">تعديل الصلاحيات</button>')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا يوجد مديرون مسجلون.</div>';
+  list.querySelectorAll("[data-edit-admin]").forEach(btn=>btn.onclick=async()=>{const allowed=["stats","devices","accounts","codes","crashes","settings"];const value=prompt("اكتب الصلاحيات مفصولة بفواصل:\nstats, devices, accounts, codes, crashes, settings",btn.dataset.perms||"");if(value===null)return;const permissions=[...new Set(value.split(",").map(x=>x.trim()).filter(Boolean))];if(permissions.some(x=>!allowed.includes(x))){say("فيه صلاحية غير صحيحة.");return}try{await api("admins.update",{user_id:btn.dataset.editAdmin,permissions});say("تم تحديث الصلاحيات.");await loadAdmins()}catch(e){say("تعذر التحديث: "+e.message)}});
+
+ }catch(e){list.innerHTML='<div class="empty">تعذر تحميل القائمة: '+esc(e.message)+'</div>';say(e.message)}
+}
+$("reloadAdmins").onclick=loadAdmins;
+$("addAdmin").onclick=async()=>{
+ const email=$("newAdminEmail").value.trim().toLowerCase(),name=$("newAdminName").value.trim();
+ if(!email){say("اكتب البريد الإلكتروني للأدمن الجديد.");return}
+ const b=$("addAdmin");b.disabled=true;b.textContent="جارٍ إضافة الأدمن...";
+ try{
+  const permissions=[...$("newAdminPermissions").querySelectorAll("input:checked")].map(x=>x.value);if(!permissions.length){say("اختار صلاحية واحدة على الأقل.");return}const result=await api("admins.add",{email,name,permissions});
+  $("newAdminEmail").value="";$("newAdminName").value="";
+  say(result.invited?"تم إرسال دعوة الأدمن إلى البريد الإلكتروني.":"تم منح الحساب الموجود صلاحية الأدمن.");
+  await loadAdmins();
+ }catch(e){say("تعذر إضافة الأدمن: "+e.message)}
+ finally{b.disabled=false;b.textContent="إضافة الأدمن وإرسال الدعوة عند الحاجة"}
+};
+
+window.vortexLoaders={
+ installs:async()=>{try{const rows=await api("installs.list");$("installDevices").innerHTML=rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th>بريد المشترك / الحساب</th><th>الإصدار</th><th>مرات التشغيل المسجلة</th><th>أول ظهور</th><th>آخر ظهور</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.account_email||"غير مرتبط بحساب معروف")+'</td><td>'+esc(x.version||"—")+'</td><td>'+Number(x.runs||0).toLocaleString("ar-EG")+'</td><td>'+(x.first_seen?new Date(x.first_seen).toLocaleString("ar-EG"):"—")+'</td><td>'+(x.last_seen?new Date(x.last_seen).toLocaleString("ar-EG"):"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد أجهزة مسجلة. فعّل المشاركة الاختيارية من إعدادات VORTEX على جهاز الاختبار.</div>'}catch(e){say("تعذر تحميل الأجهزة المسجلة: "+e.message)}},
+ audit:async()=>{try{const a=await api("audit.list");$("auditList").innerHTML=a.length?a.map(x=>'<div class="item"><b>'+esc(x.action)+'</b> · '+esc(x.actor_email||"—")+'<small class="muted"> · '+new Date(x.created_at).toLocaleString("ar-EG")+'</small><div class="muted">'+esc(x.target||"—")+'</div></div>').join(""):'<div class="empty">لا توجد عمليات مسجلة بعد.</div>'}catch(e){say(e.message)}},
+ security:async()=>{try{const a=await api("security.sessions");$("sessionsList").innerHTML=a.length?'<div class="table-wrap"><table class="table"><thead><tr><th>الحساب</th><th>الجهاز / المتصفح</th><th>IP</th><th>آخر تحديث</th><th>الحالة</th></tr></thead><tbody>'+a.map(x=>'<tr><td>'+esc(x.email)+'</td><td>'+esc(x.user_agent||x.tag||"غير محدد")+'</td><td>'+esc(x.ip||"—")+'</td><td>'+new Date(x.updated_at).toLocaleString("ar-EG")+'</td><td><span class="pill">مسجلة</span></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد بيانات جلسات قابلة للعرض من واجهة الإدارة؛ لا يتم عرض رموز الجلسات أو بياناتها الحساسة.</div>'}catch(e){say(e.message)}},
+  tickets:async()=>{try{
+   const a=await api("tickets.list"),active=a.filter(x=>x.status!=="resolved"),resolved=a.filter(x=>x.status==="resolved");
+   const render=rows=>rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th>رقم</th><th>الموضوع</th><th>صاحب الطلب</th><th>التواصل</th><th>الأولوية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>'+
+    rows.map(x=>{
+     const phone=String(x.whatsapp||"").replace(/\\D/g,"");
+     const contact=[x.requester?'<a href="mailto:'+esc(x.requester)+'">'+esc(x.requester)+'</a>':"",phone?'<a target="_blank" rel="noopener" href="https://wa.me/'+phone+'">واتساب: '+esc(x.whatsapp)+'</a>':""].filter(Boolean).join("<br>")||"—";
+     return '<tr><td>#'+x.id+'</td><td>'+esc(x.subject)+'</td><td>'+esc(x.requester||"—")+'</td><td class="ticket-contact">'+contact+'</td><td>'+esc(x.priority)+'</td><td>'+esc(x.status)+'</td><td><div class="ticket-actions"><button type="button" class="secondary" data-ticket-view="'+x.id+'">عرض التفاصيل</button>'+(x.status==="resolved"?'<button type="button" class="danger" data-ticket-delete="'+x.id+'">حذف</button>':"")+'<select data-ticket="'+x.id+'"><option value="open">مفتوحة</option><option value="in_progress">قيد العمل</option><option value="resolved">تم الحل</option><option value="closed">مغلقة</option></select></div></td></tr><tr class="ticket-detail-row" id="ticket-detail-'+x.id+'" hidden><td colspan="7"><b>محتوى التذكرة</b><div class="ticket-body">'+esc(x.body||"لا يوجد محتوى مرفق.")+'</div><small class="muted">تاريخ الإرسال: '+(x.created_at?new Date(x.created_at).toLocaleString("ar-EG"):"—")+'</small></td></tr>';
+    }).join("")+'</tbody></table></div>':'<div class="empty">لا توجد تذاكر في هذا القسم.</div>';
+   $("ticketsList").innerHTML=render(active);$("ticketsResolvedList").innerHTML=render(resolved);
+   document.querySelectorAll("[data-ticket-view]").forEach(b=>b.onclick=()=>{const row=$("ticket-detail-"+b.dataset.ticketView);row.hidden=!row.hidden;b.textContent=row.hidden?"عرض التفاصيل":"إخفاء التفاصيل"});
+   document.querySelectorAll("[data-ticket-delete]").forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.ticketDelete);if(!confirm("هل أنت متأكد من حذف هذه التذكرة نهائيًا؟ لا يمكن التراجع عن الحذف."))return;b.disabled=true;try{await api("tickets.delete",{id});say("تم حذف التذكرة نهائيًا");await window.vortexLoaders.tickets()}catch(e){say(e.message);b.disabled=false}});
+   document.querySelectorAll("[data-ticket]").forEach(s=>{const row=a.find(x=>x.id===Number(s.dataset.ticket));s.value=row.status;s.onchange=async()=>{const next=s.value;s.disabled=true;try{await api("tickets.update",{id:row.id,status:next});say(next==="resolved"?"تم حل التذكرة ونقلها لقسم التذاكر التي تم حلها":"تم تحديث حالة التذكرة");await window.vortexLoaders.tickets()}catch(e){say(e.message);s.value=row.status;s.disabled=false}}});
+  }catch(e){say(e.message)}},
+ features:async()=>{try{const a=await api("flags.list");$("flagsList").innerHTML=a.length?a.map(x=>'<div class="item row"><div style="flex:1"><b>'+esc(x.label)+'</b><div class="muted">'+esc(x.key)+' · '+esc(x.description||"")+'</div></div><span class="pill '+(x.enabled?"":"off")+'">'+(x.enabled?"مفعّلة":"متوقفة")+'</span></div>').join(""):'<div class="empty">لم تتم إضافة Feature Flags بعد.</div>'}catch(e){say(e.message)}},
+ bans:async()=>{try{const a=await api("bans.list");$("bansList").innerHTML=a.length?a.map(x=>'<div class="item row"><div style="flex:1"><b>'+esc(x.device_code)+'</b><div class="muted">'+esc(x.reason)+' · '+(x.expires_at?new Date(x.expires_at).toLocaleString("ar-EG"):"بدون انتهاء")+'</div></div><span class="pill '+(x.active?"off":"")+'">'+(x.active?"محظور":"مرفوع")+'</span>'+(x.active?'<button class="secondary" data-unban="'+x.id+'">رفع الحظر</button>':"")+'</div>').join(""):'<div class="empty">قائمة الحظر فارغة.</div>';document.querySelectorAll("[data-unban]").forEach(b=>b.onclick=async()=>{try{await api("bans.unban",{id:Number(b.dataset.unban)});await window.vortexLoaders.bans()}catch(e){say(e.message)}})}catch(e){say(e.message)}},
+ releases:async()=>{try{
+ const result=await api("releases.list"),items=result.releases||[],summary=result.summary||{};
+ $("releaseStatInstalls").textContent=Number(summary.total_installs||0).toLocaleString("ar-EG");
+ $("releaseStatActive").textContent=Number(summary.active_releases||0).toLocaleString("ar-EG");
+ $("releaseStatDownloads").textContent=Number(summary.total_downloads||0).toLocaleString("ar-EG");
+ $("releaseStatCrashes").textContent=Number(summary.crashes_24h||0).toLocaleString("ar-EG");
+ $("releaseAlerts").innerHTML=(result.alerts||[]).map(x=>'<div class="item"><b>تنبيه أعطال</b><div class="muted">الإصدار '+esc(x.version)+': '+Number(x.count||0).toLocaleString("ar-EG")+' أعطال خلال 24 ساعة</div></div>').join("");
+ if(!items.length){$("releasesList").innerHTML='<div class="empty">لا توجد إصدارات مسجلة حتى الآن.</div>';return}
+ $("releasesList").innerHTML=items.map(x=>{
+  const id=Number(x.id),rollout=Math.max(0,Math.min(100,Number(x.rollout_percentage??100))),active=!!x.is_active,adoption=Number(x.adoption_percentage||0);
+  return '<div class="item" style="margin-bottom:12px"><b>VORTEX '+esc(x.version)+'</b> · '+esc(x.channel)+' · '+(active?'نشط':'متوقف')+
+   '<div class="muted">'+esc(x.notes||"لا توجد ملاحظات")+'</div><div class="muted">'+esc(x.file_name||"لا يوجد ملف")+'</div>'+
+   '<div class="form-grid"><div>التثبيتات: '+Number(x.install_count||0)+'</div><div>التنزيلات: '+Number(x.download_count||0)+'</div><div>الأعطال: '+Number(x.crashes_24h||0)+'</div>'+
+   '<div><label>نسبة الطرح</label><select data-release-rollout="'+id+'">'+[0,10,25,50,75,100].map(n=>'<option value="'+n+'"'+(rollout===n?' selected':'')+'>'+n+'%</option>').join("")+'</select></div></div>'+
+   '<div class="form-actions"><button class="secondary" data-release-download="'+id+'" data-release-path="'+esc(x.storage_path||"")+'" '+(!x.storage_path?'disabled':'')+'>تنزيل EXE</button>'+
+   '<button data-release-active="'+id+'" data-next-active="'+(!active)+'">'+(active?'إيقاف الإصدار':'تفعيل الإصدار')+'</button>'+
+   '<button class="secondary" data-release-rollback="'+id+'">الرجوع لهذه النسخة</button></div></div>';
+ }).join("");
+ document.querySelectorAll("[data-release-download]").forEach(b=>b.onclick=async()=>{try{const out=await sb.storage.from("vortex-releases").createSignedUrl(b.dataset.releasePath,300);if(out.error)throw out.error;await api("releases.download",{id:Number(b.dataset.releaseDownload)});location.assign(out.data.signedUrl)}catch(e){say("تعذر تنزيل الملف: "+e.message)}});
+ document.querySelectorAll("[data-release-active]").forEach(b=>b.onclick=async()=>{try{b.disabled=true;await api("releases.control",{id:Number(b.dataset.releaseActive),is_active:b.dataset.nextActive==="true"});await window.vortexLoaders.releases();say("تم تحديث حالة الإصدار")}catch(e){b.disabled=false;say(e.message)}});
+ document.querySelectorAll("[data-release-rollout]").forEach(b=>b.onchange=async()=>{try{b.disabled=true;await api("releases.control",{id:Number(b.dataset.releaseRollout),rollout_percentage:Number(b.value)});await window.vortexLoaders.releases();say("تم حفظ نسبة الطرح")}catch(e){b.disabled=false;say(e.message)}});
+ document.querySelectorAll("[data-release-rollback]").forEach(b=>b.onclick=async()=>{if(!confirm("سيتم إيقاف النسخ الأخرى في نفس القناة وتفعيل هذه النسخة بنسبة 100%. هل توافق؟"))return;try{b.disabled=true;const done=await api("releases.rollback",{id:Number(b.dataset.releaseRollback)});await window.vortexLoaders.releases();say("تم الرجوع إلى الإصدار "+done.version)}catch(e){b.disabled=false;say(e.message)}});
+ }catch(e){say("تعذر تحميل الإصدارات: "+e.message)}},
+ health:async()=>{try{const x=await api("health.check");$("healthDb").textContent=x.database?"سليمة":"مشكلة";$("healthInstalls").textContent=x.installs;$("healthCrashes").textContent=x.crashes;$("healthAudit").textContent=x.audit_events;$("healthChecked").textContent="آخر فحص: "+new Date(x.checked_at).toLocaleString("ar-EG")}catch(e){say(e.message)}}
+};
+$("loadInstallDevices").onclick=window.vortexLoaders.installs;
+$("loadAudit").onclick=window.vortexLoaders.audit;$("loadSecurity").onclick=window.vortexLoaders.security;$("loadTickets").onclick=window.vortexLoaders.tickets;$("loadFlags").onclick=window.vortexLoaders.features;$("loadBans").onclick=window.vortexLoaders.bans;$("loadReleases").onclick=window.vortexLoaders.releases;$("loadSmartGuard").onclick=window.vortexLoaders.smartguard;$("runHealth").onclick=window.vortexLoaders.health;
+$("saveFlag").onclick=async()=>{try{await api("flags.save",{key:$("flagKey").value.trim(),label:$("flagLabel").value.trim(),description:$("flagDescription").value.trim(),enabled:$("flagEnabled").value==="true"});await window.vortexLoaders.features();say("تم حفظ الميزة")}catch(e){say(e.message)}};
+$("saveBan").onclick=async()=>{try{await api("bans.save",{device_code:$("banDevice").value.trim(),reason:$("banReason").value.trim(),expires_at:$("banExpiry").value?new Date($("banExpiry").value).toISOString():null});await window.vortexLoaders.bans();say("تم تسجيل الحظر في قاعدة بيئة الاختبار")}catch(e){say(e.message)}};
+$("releaseFile").onchange=()=>{const f=$("releaseFile").files[0];$("releaseFileInfo").textContent=f?f.name+" · "+(f.size/1048576).toFixed(1)+" MB":""};
+$("saveRelease").onclick=async()=>{let uploadedPath=null;try{const version=$("releaseVersion").value.trim(),file=$("releaseFile").files[0];if(!version)throw Error("اكتب رقم الإصدار أولاً.");if(!file)throw Error("اختار ملف EXE لرفعه.");if(!file.name.toLowerCase().endsWith(".exe"))throw Error("المسموح ملف EXE الخاص بويندوز فقط.");if(file.size<1||file.size>314572800)throw Error("حجم الملف يجب ألا يتجاوز 300 ميجابايت.");const safeVersion=version.replace(/[^a-zA-Z0-9._-]/g,"_");const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");uploadedPath=safeVersion+"/"+Date.now()+"-"+safeName;const {data:upload,error:uploadError}=await sb.storage.from("vortex-releases").upload(uploadedPath,file,{contentType:"application/vnd.microsoft.portable-executable",upsert:false});if(uploadError)throw uploadError;const saved=await api("releases.save",{version,channel:$("releaseChannel").value,minimum_version:$("releaseMinimum").value.trim(),storage_path:upload.path,file_name:file.name,file_size:file.size,notes:$("releaseNotes").value.trim()});$("releaseVersion").value="";$("releaseMinimum").value="";$("releaseNotes").value="";$("releaseFile").value="";$("releaseFileInfo").textContent="";await window.vortexLoaders.releases();say("تم رفع الإصدار وبدء الطرح بنسبة "+(saved.initial_rollout??100)+"%")}catch(e){if(uploadedPath)await sb.storage.from("vortex-releases").remove([uploadedPath]);say(e.message)}};
+$("exportSnapshot").onclick=async()=>{try{
+ const names=["stats","accounts","devices","codes","crashes","tickets","flags","bans","releases","audit","smartguard"];
+ const actions=[api("stats.get"),api("accounts.list"),api("subscribers.list"),api("codes.list"),api("crashes.list",{limit:500}),api("tickets.list"),api("flags.list"),api("bans.list"),api("releases.list"),api("audit.list"),api("smartguard.list")];
+ if(isOwner()){names.push("sessions","financePayments");actions.push(api("security.sessions"),api("finance.payments.list"))}
+ const results=await Promise.allSettled(actions),payload={environment:"STAGING",exported_at:new Date().toISOString(),sections:{}};
+ results.forEach((r,i)=>payload.sections[names[i]]=r.status==="fulfilled"?r.value:{export_error:String(r.reason?.message||r.reason)});
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="vortex-staging-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(a.href);
+ const failed=results.filter(x=>x.status==="rejected").length;say(failed?"تم إنشاء تصدير جزئي؛ بعض الأقسام تعذر تحميلها.":"تم تصدير بيانات بيئة الاختبار المتاحة.");
+ }catch(e){say("فشل التصدير: "+e.message)}};
+function exportRows(filename,rows){const blob=new Blob(["\ufeff"+rows.map(x=>Object.values(x).map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href)}
+
+async function loadSettingsInfo(){
+ try{
+  const {data:{user},error}=await sb.auth.getUser();if(error)throw error;currentUser=user;await applyRoleAccess();
+  const {data:{session}}=await sb.auth.getSession();
+  $("settingsEmail").textContent=user?.email||"غير معروف";
+  $("settingsUid").textContent=user?.id||"—";
+  const isAdmin=user?.app_metadata?.vortex_admin===true;
+  $("adminRole").textContent=isAdmin?"مدير مصرح":"لا توجد صلاحية أدمن";
+  $("adminRole").className="pill "+(isAdmin?"":"off");
+  $("sessionState").textContent=session?"نشطة":"غير مسجل الدخول";
+  $("sessionExpiry").textContent=session?.expires_at?new Date(session.expires_at*1000).toLocaleString("ar-EG"):"—";
+  $("authCheck").textContent="متصل";
+ }catch(e){$("authCheck").textContent="تعذر التحقق";say("تعذر تحميل معلومات الحساب: "+e.message)}
+}
+$("settingsRefresh").onclick=loadSettingsInfo;
+$("refreshSession").onclick=async()=>{try{const {data,error}=await sb.auth.refreshSession();if(error)throw error;if(!data.session)throw Error("لم يتم العثور على جلسة قابلة للتجديد");await loadSettingsInfo();say("تم تجديد جلسة الدخول.")}catch(e){say("فشل تجديد الجلسة: "+e.message)}};
+$("settingsLogout").onclick=async()=>{await sb.auth.signOut();$("login").style.display="grid"};
+$("testConnection").onclick=async()=>{const b=$("testConnection");b.disabled=true;b.textContent="جارٍ الاختبار...";$("edgeCheck").textContent="جارٍ الاتصال";try{await api("stats.get");$("edgeCheck").textContent="متصل — استجابة ناجحة";$("connectionBadge").textContent="الاتصال سليم";$("connectionBadge").className="pill";say("الاتصال بـ Supabase وEdge Function يعمل بنجاح.")}catch(e){$("edgeCheck").textContent="فشل الاتصال";$("connectionBadge").textContent="يوجد خطأ";$("connectionBadge").className="pill off";say(e.message)}finally{b.disabled=false;b.textContent="اختبار الاتصال الآن"}};
+$("changeAdminPassword").onclick=async()=>{const p=$("newAdminPassword").value,c=$("confirmAdminPassword").value;if(p.length<8){say("كلمة المرور يجب ألا تقل عن 8 أحرف.");return}if(p!==c){say("تأكيد كلمة المرور غير مطابق.");return}const b=$("changeAdminPassword");b.disabled=true;try{const {error}=await sb.auth.updateUser({password:p});if(error)throw error;$("newAdminPassword").value="";$("confirmAdminPassword").value="";say("تم تغيير كلمة المرور بنجاح.")}catch(e){say("تعذر تغيير كلمة المرور: "+e.message)}finally{b.disabled=false}};
+
+
+function renderNotifications(){
+ const items=[],now=Date.now(),soon=7*86400000;
+ for(const a of [...cache.accounts.map(x=>({...x,_kind:"حساب",_code:x.code})),...cache.devices.map(x=>({...x,_kind:"جهاز",_code:x.device_code}))]){
+  if(!a.active)items.push({level:"warning",title:"اشتراك موقوف",detail:a._kind+" · "+(a._code||"—")});
+  else if(a.until){const t=Date.parse(a.until);if(Number.isFinite(t)&&t<now)items.push({level:"danger",title:"اشتراك منتهي",detail:a._kind+" · "+(a._code||"—")});else if(Number.isFinite(t)&&t-now<=soon)items.push({level:"warning",title:"اشتراك يقترب من الانتهاء",detail:a._kind+" · "+(a._code||"—")+" · "+new Date(t).toLocaleDateString("ar-EG")});}
+ }
+ const host=$("notificationsList");if(!host)return;
+ host.innerHTML=items.length?items.map(x=>'<div class="item"><span class="pill '+(x.level==="danger"?"off":"exp")+'">'+(x.level==="danger"?"عاجل":"تنبيه")+'</span> <b>'+esc(x.title)+'</b><div class="muted">'+esc(x.detail)+'</div></div>').join(""):'<div class="empty">لا توجد تنبيهات اشتراكات حاليًا. هذه التنبيهات داخل اللوحة فقط.</div>';
+}
+async function renderSubscriptions(){
+ const all=[...cache.accounts.map(x=>({...x,_kind:"حساب",_code:x.code})),...cache.devices.map(x=>({...x,_kind:"جهاز",_code:x.device_code}))],now=Date.now(),week=7*86400000;
+ const expiring=all.filter(x=>x.active&&x.until&&Date.parse(x.until)>=now&&Date.parse(x.until)-now<=week),expired=all.filter(x=>x.until&&Date.parse(x.until)<now),paused=all.filter(x=>!x.active);
+ if($("expiringCount"))$("expiringCount").textContent=expiring.length;
+ if($("expiredCount"))$("expiredCount").textContent=expired.length;
+ if($("pausedCount"))$("pausedCount").textContent=paused.length;
+ if($("subscriptionCount"))$("subscriptionCount").textContent=all.length;
+ const rows=all.filter(x=>!x.active||(x.until&&Date.parse(x.until)-now<=week)).sort((a,b)=>Date.parse(a.until||"9999")-Date.parse(b.until||"9999"));
+ if($("subscriptionsList"))$("subscriptionsList").innerHTML=rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th>النوع</th><th>الكود</th><th>الاسم</th><th>الحالة</th><th>الانتهاء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x._kind+'</td><td>'+esc(x._code)+'</td><td>'+esc(x.username||x.name||"—")+'</td><td>'+pill(x)+'</td><td>'+(x.until?new Date(x.until).toLocaleDateString("ar-EG"):"مدى الحياة")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد اشتراكات منتهية أو قريبة من الانتهاء أو موقوفة.</div>';
+
+ if(isOwner()){
+  try{
+   const results=await Promise.all([api("finance.summary"),api("finance.payments.list")]);
+   const summary=results[0],payments=results[1];
+   $("financeSummary").innerHTML='<div class="kpi"><div class="kpi-top">اشتراكات حسابات نشطة</div><strong>'+Number(summary.active_account_subscriptions||0).toLocaleString("ar-EG")+'</strong></div><div class="kpi"><div class="kpi-top">اشتراكات أجهزة نشطة</div><strong>'+Number(summary.active_device_subscriptions||0).toLocaleString("ar-EG")+'</strong></div><div class="kpi"><div class="kpi-top">دفعات آخر 30 يومًا</div><strong>'+Number(summary.payments_30d||0).toLocaleString("ar-EG")+'</strong></div>'+Object.entries(summary.totals_30d||{}).map(([c,v])=>'<div class="kpi"><div class="kpi-top">إجمالي '+esc(c)+' آخر 30 يومًا</div><strong>'+Number(v).toLocaleString("ar-EG",{maximumFractionDigits:2})+'</strong></div>').join("");
+   const methods={cash:"نقدًا",instapay:"إنستاباي",vodafone_cash:"فودافون كاش",bank_transfer:"تحويل بنكي",card:"بطاقة",other:"أخرى"};
+   $("paymentsList").innerHTML=payments.length?'<div class="table-wrap"><table class="table"><thead><tr><th>التاريخ</th><th>المشترك</th><th>المبلغ</th><th>طريقة الدفع</th><th>المرجع / الملاحظة</th></tr></thead><tbody>'+payments.map(x=>'<tr><td>'+new Date(x.paid_at).toLocaleString("ar-EG")+'</td><td>'+esc(x.customer_email||"—")+'</td><td>'+Number(x.amount).toLocaleString("ar-EG",{maximumFractionDigits:2})+' '+esc(x.currency)+'</td><td>'+esc(methods[x.method]||x.method)+'</td><td>'+esc([x.reference,x.note].filter(Boolean).join(" · ")||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">لا توجد دفعات مسجلة. أضف الدفعات الفعلية يدويًا لعرض الإيرادات.</div>';
+  }catch(e){$("financeSummary").textContent="تعذر تحميل الملخص المالي: "+e.message}
+ }
+}
+function renderDeviceProfile(){
+ const q=($("profileDeviceSearch")?.value||"").trim().toLowerCase(),host=$("deviceProfileResult");if(!host)return;if(!q){host.textContent="اكتب كود الجهاز أو الاسم لعرض التفاصيل.";return}
+ const d=cache.devices.find(x=>(x.device_code||"").toLowerCase()===q||(x.name||"").toLowerCase().includes(q)||(x.device_code||"").toLowerCase().includes(q));
+ if(!d){host.innerHTML='<div class="empty">لم يتم العثور على جهاز مطابق في سجلات بيئة الاختبار المحملة.</div>';return}
+ 
+ host.innerHTML='<div class="item"><b>كود الجهاز:</b> '+esc(d.device_code)+'</div><div class="item"><b>الاسم / الملاحظة:</b> '+esc(d.name||"—")+'</div><div class="item"><b>الحالة:</b> '+pill(d)+'</div><div class="item"><b>تاريخ الانتهاء:</b> '+(d.until?new Date(d.until).toLocaleString("ar-EG"):"مدى الحياة / غير محدد")+'</div><div class="item"><b>ربط الحساب:</b> غير متاح في سجل الجهاز الحالي؛ لا يتم افتراض علاقة غير مسجلة.</div><p class="muted">لا تتوفر بيانات أول ظهور أو آخر ظهور أو نظام التشغيل في سجل الاشتراك الحالي.</p>';
+}
+function renderAnalytics(){
+ const stats=cache.stats,render=(arr,key)=>arr?.length?'<div class="breakdown">'+arr.map(x=>'<div class="break-row"><div class="labels"><span>'+esc(x[key])+'</span><b>'+x.cnt+'</b></div><div class="track"><div class="fill" style="width:'+Math.max(3,x.cnt/Math.max(1,arr[0].cnt)*100)+'%"></div></div></div>').join("")+'</div>':'<div class="empty">لا توجد بيانات كافية.</div>';
+ if($("versionAnalytics"))$("versionAnalytics").innerHTML=render(stats?.versions,"version");
+ if($("countryAnalytics"))$("countryAnalytics").innerHTML=render(stats?.countries,"country");
+ if($("analyticsSummary"))$("analyticsSummary").textContent=stats?("إجمالي السجلات: "+(stats.stats?.total??0)+" · نشط اليوم: "+(stats.stats?.active_today??0)+" · نشط خلال 7 أيام: "+(stats.stats?.active_week??0)):"حمّل الإحصائيات أولًا من نظرة عامة.";
+}
+$("refreshNotifications").onclick=()=>{renderNotifications();say("تم تحديث التنبيهات من البيانات المحملة.")};
+$("refreshSubscriptions").onclick=async()=>{await renderSubscriptions();say("تم تحديث مركز الاشتراكات.")};
+$("savePayment").onclick=async()=>{try{if(!isOwner())throw Error("هذا الإجراء متاح للمالك فقط.");const amount=Number($("paymentAmount").value);if(!amount||amount<=0)throw Error("أدخل مبلغًا صحيحًا.");const paid_at=$("paymentDate").value?new Date($("paymentDate").value).toISOString():new Date().toISOString();await api("finance.payments.create",{customer_email:$("paymentEmail").value.trim(),amount,currency:$("paymentCurrency").value,method:$("paymentMethod").value,reference:$("paymentReference").value.trim(),note:$("paymentNote").value.trim(),paid_at});$("paymentAmount").value="";$("paymentReference").value="";$("paymentNote").value="";await renderSubscriptions();say("تم تسجيل الدفعة.");}catch(e){say(e.message)}};
+$("profileDeviceSearch").oninput=renderDeviceProfile;
+$("refreshAnalytics").onclick=async()=>{try{cache.stats=await api("stats.get");renderAnalytics();say("تم تحديث التحليلات.")}catch(e){say(e.message)}};
+$("backupExport").onclick=()=>$("exportSnapshot").click();
+$("backupExport").addEventListener("click",()=>{$("backupInfo").textContent="تم طلب تصدير ملف JSON؛ راجع التنزيلات."});
+
+$("refreshAll").onclick=refresh;
+
+$("logout").onclick=async()=>{await sb.auth.signOut();$("login").style.display="grid"};
+window.__vortexLoginReady=true;
+$("signin").onclick=async()=>{const button=$("signin");button.disabled=true;button.textContent="جارٍ التحقق...";$("loginMsg").textContent="";try{const {data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;const user=data&&data.user;if(user?.app_metadata?.vortex_admin!==true&&user?.app_metadata?.vortex_owner!==true){await sb.auth.signOut();throw new Error("تم التحقق من كلمة المرور، لكن الحساب غير مُفعّل كمدير في بيئة بيئة الاختبار. إنشاء حساب اختبار لا يمنح صلاحية الإدارة تلقائيًا. يجب على مالك المشروع تفعيل الصلاحية من جهة موثوقة.");}$("login").style.display="none";await applyRoleAccess();await loadSettingsInfo();await refresh()}catch(e){$("loginMsg").textContent=e.message}finally{button.disabled=false;button.textContent="دخول لوحة التحكم"}};
+$("signup").onclick=async()=>{try{const {error}=await sb.auth.signUp({email:$("email").value,password:$("password").value});if(error)throw error;$("loginMsg").textContent="تم إنشاء الحساب. قد تحتاج تأكيد البريد قبل تسجيل الدخول."}catch(e){$("loginMsg").textContent=e.message}};
+sb.auth.getSession().then(({data})=>{if(data.session){$("login").style.display="none";applyRoleAccess();loadSettingsInfo();refresh()}});
+let installPrompt=null;const installButton=$("installApp");
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;installButton.style.display="inline-block"});
+installButton?.addEventListener("click",async()=>{if(!installPrompt){say("من قائمة Chrome اختر إضافة إلى الشاشة الرئيسية أو تثبيت التطبيق.");return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.style.display="none"});
+if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const regs=await navigator.serviceWorker.getRegistrations();for(const reg of regs){await reg.unregister()}let removed=false;if("caches" in window){const keys=await caches.keys();for(const key of keys){if(key.startsWith("vortex-")){await caches.delete(key);removed=true}}}if(removed&&!new URL(location.href).searchParams.has("vortex-cache-reset")){const u=new URL(location.href);u.searchParams.set("vortex-cache-reset","20261228-0325");location.replace(u.toString())}}catch(e){console.warn("تعذر تنظيف التخزين المؤقت",e)}});}
+
+</script>
+</body></html>
