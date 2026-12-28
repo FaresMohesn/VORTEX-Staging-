@@ -18,7 +18,23 @@ Deno.serve(async(req:Request)=>{
  const action=String(body.action??"");
  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  if(action==="tickets.create"){
-  return out({message:"إرسال التذاكر العامة متوقف مؤقتًا لحين تفعيل التحقق ضد الرسائل الآلية."},503,origin);
+  // Public intake: honeypot + validation + hashed fingerprint + database-backed rate limit.
+  if(String(body.website??"").trim())return out({ok:true},200,origin);
+  const category=String(body.category??"support").trim();
+  const subject=String(body.subject??"").trim().slice(0,140);
+  const message=String(body.body??body.message??"").trim().slice(0,6000);
+  const requester=String(body.requester??"").trim().toLowerCase().slice(0,180);
+  const whatsapp=String(body.whatsapp??"").replace(/[^+0-9]/g,"").slice(0,24);
+  if(!["support","complaint","suggestion","report","bug"].includes(category))return out({message:"نوع الطلب غير صالح"},400,origin);
+  if(subject.length<4||message.length<10)return out({message:"اكتب عنوانًا واضحًا وتفاصيل لا تقل عن 10 أحرف."},400,origin);
+  if(requester&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requester))return out({message:"البريد الإلكتروني غير صالح."},400,origin);
+  const ip=req.headers.get("cf-connecting-ip")||(req.headers.get("x-forwarded-for")||"").split(",")[0].trim()||"no-ip";
+  const agent=(req.headers.get("user-agent")||"").slice(0,180);
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(origin+"|"+ip+"|"+agent));
+  const fingerprint=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+  const {data,error}=await db.rpc("create_vortex_public_ticket",{p_fingerprint:fingerprint,p_category:category,p_subject:subject,p_message:message,p_requester:requester||null,p_whatsapp:whatsapp||null});
+  if(error){const detail=[error.message,error.details,error.hint,error.code].filter(Boolean).join(" ");if(detail.includes("rate_limited"))return out({message:"وصلت للحد المؤقت لإرسال الطلبات. جرّب بعد قليل."},429,origin);console.error("public ticket intake rejected",detail.slice(0,180));return out({message:"تعذر استلام التذكرة. راجع البيانات وحاول مرة أخرى."},400,origin);}
+  return out({ok:true,ticket_id:data},201,origin);
  }
  if(!token)return out({message:"يلزم تسجيل الدخول"},401,origin);
  const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
