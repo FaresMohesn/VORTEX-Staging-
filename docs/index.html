@@ -248,32 +248,15 @@ window.addEventListener("error",function(e){var m=document.getElementById("login
 window.addEventListener("unhandledrejection",function(e){var m=document.getElementById("loginMsg");if(m&&!window.__vortexLoginReady){var detail=e&&e.reason&&e.reason.message?String(e.reason.message):"فشل اتصال أو تحميل خدمة الدخول";m.textContent="خطأ خدمة الدخول: "+detail}});
 window.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("signin");if(b)b.addEventListener("click",function(){if(!window.__vortexLoginReady){var m=document.getElementById("loginMsg");if(m)m.textContent="ملف تشغيل لوحة الدخول لم يكتمل تحميله. راجع اتصال الإنترنت أو مانع المحتوى."}})});
 </script>
-<script type="module">
-let createClient;
-const loadSupabaseUmd = () => new Promise((resolve,reject) => {
-  const s=document.createElement("script");
-  s.src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js";
-  s.onload=()=>window.supabase?.createClient?resolve(window.supabase.createClient):reject(new Error("مكتبة Supabase لم تُحمّل بشكل صحيح"));
-  s.onerror=()=>reject(new Error("تعذر الوصول إلى خوادم مكتبة تسجيل الدخول"));
-  document.head.appendChild(s);
-});
-try {
-  ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
-} catch (primaryError) {
-  try {
-    ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
-  } catch (fallbackError) {
-    try {
-      createClient = await loadSupabaseUmd();
-    } catch (umdError) {
-      const msg = document.getElementById("loginMsg");
-      if (msg) msg.textContent = "تعذر تحميل مكتبة تسجيل الدخول من مصادرها الثلاثة. افتح الصفحة في Chrome بدون مانع محتوى، وتأكد من السماح بالاتصال بمواقع المكتبات.";
-      const btn = document.getElementById("signin");
-      if (btn) { btn.disabled = true; btn.textContent = "تعذر تحميل تسجيل الدخول"; }
-      throw umdError;
-    }
-  }
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" onerror="document.getElementById('loginMsg').textContent='تعذر تحميل مكتبة تسجيل الدخول. تحقق من الاتصال أو جرّب شبكة أخرى.'"></script>
+<script>
+if(!window.supabase||typeof window.supabase.createClient!=="function"){
+ const msg=document.getElementById("loginMsg");
+ if(msg)msg.textContent="مكتبة تسجيل الدخول لم تصل من خادم المكتبة. جرّب فتح الصفحة من شبكة أخرى أو عطّل مانع المحتوى.";
+ const btn=document.getElementById("signin");if(btn){btn.disabled=true;btn.textContent="تعذر تحميل تسجيل الدخول";}
+ throw new Error("Supabase UMD library unavailable");
 }
+const createClient=window.supabase.createClient;
 const sb=createClient("https://mokaoneuwozufakrcjnp.supabase.co","sb_publishable_hHVXoKrLeug-UeQ3-cpgGg_mptz17MN");
 const $=id=>document.getElementById(id);let cache={accounts:[],devices:[],codes:[],stats:null,crashes:[]},currentUser=null;
 const say=m=>{const e=$("status");e.textContent=m;e.style.display="block";clearTimeout(e.t);e.t=setTimeout(()=>e.style.display="none",4000)};
