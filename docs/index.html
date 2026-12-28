@@ -242,8 +242,26 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
  </div>
 </main>
 </div>
+<script>
+window.__vortexLoginReady=false;
+window.addEventListener("error",function(){var m=document.getElementById("loginMsg");if(m&&!window.__vortexLoginReady)m.textContent="حصل خطأ أثناء تحميل لوحة الدخول. حدّث الصفحة، ولو استمرت المشكلة ابعت صورة الخطأ."});
+window.addEventListener("unhandledrejection",function(){var m=document.getElementById("loginMsg");if(m&&!window.__vortexLoginReady)m.textContent="تعذر الاتصال بخدمة تسجيل الدخول. تأكد من الإنترنت ثم حدّث الصفحة."});
+</script>
 <script type="module">
-import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+let createClient;
+try {
+  ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
+} catch (primaryError) {
+  try {
+    ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
+  } catch (fallbackError) {
+    const msg = document.getElementById("loginMsg");
+    if (msg) msg.textContent = "تعذر تحميل مكتبة تسجيل الدخول. تأكد من اتصال الإنترنت أو جرّب تحديث الصفحة.";
+    const btn = document.getElementById("signin");
+    if (btn) { btn.disabled = true; btn.textContent = "تعذر تحميل تسجيل الدخول"; }
+    throw fallbackError;
+  }
+}
 const sb=createClient("https://mokaoneuwozufakrcjnp.supabase.co","sb_publishable_hHVXoKrLeug-UeQ3-cpgGg_mptz17MN");
 const $=id=>document.getElementById(id);let cache={accounts:[],devices:[],codes:[],stats:null,crashes:[]},currentUser=null;
 const say=m=>{const e=$("status");e.textContent=m;e.style.display="block";clearTimeout(e.t);e.t=setTimeout(()=>e.style.display="none",4000)};
@@ -405,7 +423,8 @@ $("backupExport").addEventListener("click",()=>{$("backupInfo").textContent="ت�
 $("refreshAll").onclick=refresh;
 
 $("logout").onclick=async()=>{await sb.auth.signOut();$("login").style.display="grid"};
-$("signin").onclick=async()=>{try{const {data,error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;const user=data&&data.user;if(user?.app_metadata?.vortex_admin!==true&&user?.app_metadata?.vortex_owner!==true){await sb.auth.signOut();throw new Error("تم التحقق من كلمة المرور، لكن الحساب غير مُفعّل كمدير في بيئة Staging. إنشاء حساب اختبار لا يمنح صلاحية الإدارة تلقائيًا. يجب على مالك المشروع تفعيل الصلاحية من جهة موثوقة.");}$("login").style.display="none";await applyRoleAccess();await loadSettingsInfo();await refresh()}catch(e){$("loginMsg").textContent=e.message}};
+window.__vortexLoginReady=true;
+$("signin").onclick=async()=>{const button=$("signin");button.disabled=true;button.textContent="جارٍ التحقق...";$("loginMsg").textContent="";try{const {data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;const user=data&&data.user;if(user?.app_metadata?.vortex_admin!==true&&user?.app_metadata?.vortex_owner!==true){await sb.auth.signOut();throw new Error("تم التحقق من كلمة المرور، لكن الحساب غير مُفعّل كمدير في بيئة Staging. إنشاء حساب اختبار لا يمنح صلاحية الإدارة تلقائيًا. يجب على مالك المشروع تفعيل الصلاحية من جهة موثوقة.");}$("login").style.display="none";await applyRoleAccess();await loadSettingsInfo();await refresh()}catch(e){$("loginMsg").textContent=e.message}finally{button.disabled=false;button.textContent="دخول لوحة التحكم"}};
 $("signup").onclick=async()=>{try{const {error}=await sb.auth.signUp({email:$("email").value,password:$("password").value});if(error)throw error;$("loginMsg").textContent="تم إنشاء الحساب. قد تحتاج تأكيد البريد قبل تسجيل الدخول."}catch(e){$("loginMsg").textContent=e.message}};
 sb.auth.getSession().then(({data})=>{if(data.session){$("login").style.display="none";applyRoleAccess();loadSettingsInfo();refresh()}});
 let installPrompt=null;const installButton=$("installApp");
