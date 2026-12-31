@@ -8,12 +8,12 @@
 - فصل حدود المعدل في vortex-client إلى بصمة جهاز وبصمة IP، وإضافة مهلة للتحقق من جلسة Auth.
 - جعل بصمة طلب الدعم العامة مستقلة عن User-Agent.
 - تحسين rollback للتحديثات، وتنظيف الملفات اليتيمة، والتحقق من حجم ملف الإصدار المخزن.
-- Migration 202612310004_revoke_client_structural_table_privileges.sql طُبقت على Staging فقط؛ وتم التحقق أن anon وauthenticated لا يملكان TRUNCATE أو REFERENCES أو TRIGGER على الجداول الحساسة.
+- Migrations 002 و003 و004 و005 و006 طُبقت على Staging فقط: rollback ذري، حدود معدل الجهاز/IP، سحب الصلاحيات الهيكلية، فهارس المفاتيح الخارجية، وحد 10 ردود دعم/دقيقة لكل تذكرة. وتم التحقق من سحب TRUNCATE وREFERENCES وTRIGGER عن anon وauthenticated.
 
 ## نتائج المراجعة الحية
 - طبقة V21–V24 الاجتماعية غير مطبقة على قاعدة Staging؛ جدول إعدادات الخصوصية وعمود presence.status غير موجودين.
 - Leaked Password Protection معطّلة في Supabase Auth.
-- vortex-client الحية V1 وvortex-admin V33 وvortex-updates V11 لم يتم نشر النسخ المعدلة إليها.
+- تم نشر Edge Functions إلى Staging فقط: vortex-client V2 وvortex-admin V35 وvortex-updates V12 وvortex-support V7. وتم التحقق أن المصدر الحي لكل دالة يطابق ملف الفرع المنشور.
 - مخزن vortex-releases خاص وفارغ ولا توجد إصدارات فعلية؛ لذلك سلسلة التحديث غير مثبتة عمليًا.
 - قاعدة توقيعات الفيروسات الحقيقية غير موجودة، ومصدر MalwareBazaar لم ينجح في الاتصال سابقًا.
 
@@ -22,9 +22,9 @@
 - validate_admin.py: PASS، 13/13.
 - node --check admin/app.js: PASS.
 - TypeScript syntax transpile: PASS.
-- Migration 004: تم التحقق بعد التطبيق من إزالة الصلاحيات الهيكلية عن anon وauthenticated.
+- Migrations 002–006: تم التحقق من وجود RPC rollback وحدود معدل IP والفهارس وإزالة الصلاحيات الهيكلية عن anon وauthenticated.
 
-لم يتم Compile لـC# أو تشغيل البرنامج على Windows. لم يتم نشر Edge Functions أو تطبيق Migration الاجتماعية. لم يتم تغيير Production. PR #1 ما زال Draft وغير مدموج، وحالة الدمج تحتاج تحديثًا لأن الفرع متأخر/متعارض مع main.
+لم يتم Compile لـC# أو تشغيل البرنامج على Windows. لم يتم تطبيق Migration الاجتماعية V21–V24 بعد، ولم يتم تغيير Production. PR #1 ما زال Draft وغير مدموج، وحالة الدمج تحتاج تحديثًا لأن الفرع متأخر/متعارض مع main.
 
 ## ما يزال مطلوبًا
 1. تطبيق واختبار Migration V21–V24 الاجتماعية على Staging.
