@@ -22,6 +22,80 @@ type ReleaseRow = {
   storage_path: string | null; file_name: string | null; file_size: number | null;
   rollout_percentage: number | null; force_rollback: boolean | null;
 };
+const MAX_BODY_BYTES = 16 * 1024;
+const MAX_RELEASE_BYTES = 314572800;
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+  return Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function allowUpdateRequest(admin: ReturnType<typeof createClient>, device: string, req: Request): Promise<boolean> {
+  const fingerprints = [await sha256Hex("vortex-update-device|" + device.toLowerCase())];
+  const ip = clientIp(req);
+  if (ip) fingerprints.push(await sha256Hex("vortex-update-ip|" + ip));
+  for (const p_fingerprint of fingerprints) {
+    const { data, error } = await admin.rpc("consume_vortex_client_rate", { p_fingerprint });
+    if (error) throw error;
+    if (data !== true) return false;
+  }
+  return true;
+}
+
+async function readJsonLimited(req: Request): Promise<any> {
+  const contentType = (req.headers.get("content-type") || "").toLowerCase();
+  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) throw new TypeError("json_content_type_required");
+  const declared = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw new RangeError("payload_too_large");
+  if (!req.body) throw new SyntaxError("empty_json_body");
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new RangeError("payload_too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch { }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
+
+function exactLengthStream(body: ReadableStream<Uint8Array>, expectedBytes: number): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  let total = 0;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          if (total !== expectedBytes) controller.error(new Error("release_size_mismatch"));
+          else controller.close();
+          return;
+        }
+        total += value.byteLength;
+        if (total > expectedBytes || total > MAX_RELEASE_BYTES) {
+          try { await reader.cancel(); } catch { }
+          controller.error(new Error("release_size_exceeded"));
+          return;
+        }
+        controller.enqueue(value);
+      } catch (error) { controller.error(error); }
+    },
+    async cancel(reason) { await reader.cancel(reason); },
+  });
+}
+
 
 function clientIp(req: Request): string | null {
   // Transient proxy-provided IP only. Never log or persist this value.
@@ -76,8 +150,13 @@ async function getReleaseForDevice(admin: ReturnType<typeof createClient>, devic
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return reply("ok");
-  const requestPath = new URL(req.url).pathname;
-  const path = requestPath.replace(/^\/functions\/v1\/vortex-updates(?=\/|$)/, "") || "/";
+  const requestPath = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
+  // Supabase's edge gateway may expose either the external function prefix,
+  // the function slug prefix, or the already-stripped route path.
+  const marker = requestPath.toLowerCase().lastIndexOf("/vortex-updates");
+  const path = marker >= 0
+    ? (requestPath.slice(marker + "/vortex-updates".length) || "/")
+    : requestPath;
   if (req.method !== "GET" && req.method !== "HEAD" && !(req.method === "POST" && (path === "/event" || path === "/register")))
     return reply("Method not allowed", 405);
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -88,10 +167,22 @@ Deno.serve(async (req: Request) => {
   const device = url.searchParams.get("device");
   if (!validDevice(device)) return reply("Invalid device rollout identifier", 400);
   try {
+    let rateAllowed = false;
+    try { rateAllowed = await allowUpdateRequest(admin, device, req); }
+    catch (error) {
+      console.error("Update rate limiter unavailable", error instanceof Error ? error.message : "unknown");
+      return reply("Rate limiter unavailable", 503);
+    }
+    if (!rateAllowed) return reply("Too many requests", 429);
     if (path === "/register") {
       if (req.method !== "POST") return reply("Method not allowed", 405);
       let body: any;
-      try { body = await req.json(); } catch { return reply("Invalid JSON", 400); }
+      try { body = await readJsonLimited(req); }
+      catch (error) {
+        if (error instanceof RangeError) return reply("Payload too large", 413);
+        if (error instanceof TypeError) return reply("Content-Type must be application/json", 415);
+        return reply("Invalid JSON", 400);
+      }
       const version = typeof body?.version === "string" && /^\d+(?:\.\d+){0,3}$/.test(body.version) ? body.version : null;
       if (!version) return reply("Invalid version", 400);
       const region = await lookupIpRegion(req);
@@ -105,7 +196,12 @@ Deno.serve(async (req: Request) => {
     if (path === "/event") {
       if (req.method !== "POST") return reply("Method not allowed", 405);
       let body: any;
-      try { body = await req.json(); } catch { return reply("Invalid JSON", 400); }
+      try { body = await readJsonLimited(req); }
+      catch (error) {
+        if (error instanceof RangeError) return reply("Payload too large", 413);
+        if (error instanceof TypeError) return reply("Content-Type must be application/json", 415);
+        return reply("Invalid JSON", 400);
+      }
       const allowed = new Set(["update_available","download_started","download_succeeded","download_failed","install_started","install_succeeded","install_failed","rollback_detected","health_check"]);
       if (!body || !allowed.has(body.event_type)) return reply("Invalid event", 400);
       const releaseId = body.release_id == null ? null : Number(body.release_id);
@@ -150,10 +246,15 @@ Deno.serve(async (req: Request) => {
     const { data: signed, error: signedError } = await admin.storage.from("vortex-releases").createSignedUrl(release.storage_path!, 90);
     if (signedError || !signed?.signedUrl) return reply("Release file unavailable", 503);
     const upstream = await fetch(signed.signedUrl);
-    if (!upstream.ok || !upstream.body) return reply("Release file unavailable", 502);
+    if (upstream.status !== 200 || !upstream.body) return reply("Release file unavailable", 502);
+    const upstreamLength = Number(upstream.headers.get("content-length") || "0");
+    if (upstreamLength > 0 && upstreamLength !== fileSize) {
+      try { await upstream.body.cancel(); } catch { }
+      return reply("Release file size mismatch", 502);
+    }
     const { error: countError } = await admin.rpc("increment_vortex_release_download", { p_release_id: releaseId });
     if (countError) console.error("Release download counter failed");
-    return new Response(upstream.body, { status: 200, headers: {
+    return new Response(exactLengthStream(upstream.body, fileSize), { status: 200, headers: {
       ...cors, "Content-Type": "application/octet-stream", "Content-Disposition": 'attachment; filename="' + fileName + '"',
       "Content-Length": String(fileSize), "X-Content-Type-Options": "nosniff",
     }});
