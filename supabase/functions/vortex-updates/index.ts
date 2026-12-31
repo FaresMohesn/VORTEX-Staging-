@@ -44,7 +44,7 @@ async function allowUpdateRequest(admin: ReturnType<typeof createClient>, device
 
 async function readJsonLimited(req: Request): Promise<any> {
   const contentType = (req.headers.get("content-type") || "").toLowerCase();
-  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) throw new TypeError("json_content_type_required");
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) throw new TypeError("json_content_type_required");
   const declared = Number(req.headers.get("content-length") || "0");
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw new RangeError("payload_too_large");
   if (!req.body) throw new SyntaxError("empty_json_body");
