@@ -6,6 +6,25 @@ const cors = (origin:string) => ({
  "Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"
 });
 const out=(body:unknown,status:number,origin:string)=>new Response(JSON.stringify(body),{status,headers:cors(origin)});
+async function readJsonLimited(req: Request, maxBytes = 32768): Promise<any> {
+ const contentType=(req.headers.get("content-type")??"").toLowerCase();
+ if(!/^application\\/json(?:\\s*;|$)/i.test(contentType))throw new Error("json_content_type_required");
+ const declared=Number(req.headers.get("content-length")??"0");
+ if(Number.isFinite(declared)&&declared>maxBytes)throw new RangeError("payload_too_large");
+ if(!req.body)throw new SyntaxError("empty_json_body");
+ const reader=req.body.getReader(),chunks:Uint8Array[]=[];let total=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   total+=value.byteLength;
+   if(total>maxBytes){await reader.cancel();throw new RangeError("payload_too_large");}
+   chunks.push(value);
+  }
+ }finally{try{reader.releaseLock();}catch{}}
+ const bytes=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+}
 const OWNER_ID="703a8d69-f284-4b4b-9ce5-6a0028fae2c0";
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")??"";
@@ -14,7 +33,11 @@ Deno.serve(async(req:Request)=>{
  const url=Deno.env.get("SUPABASE_URL")!, anon=Deno.env.get("SUPABASE_ANON_KEY")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
  const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type")??""))return out({message:"Content-Type must be application/json"},415,origin);
- let body:any;try{const raw=await req.text();if(new TextEncoder().encode(raw).length>32768)throw 0;body=JSON.parse(raw)}catch{return out({message:"بيانات الطلب غير صالحة"},400,origin)}
+ let body:any;try{body=await readJsonLimited(req)}catch(error){
+  if(error instanceof RangeError)return out({message:"حجم الطلب أكبر من المسموح"},413,origin);
+  if(error instanceof Error&&error.message==="json_content_type_required")return out({message:"Content-Type must be application/json"},415,origin);
+  return out({message:"بيانات الطلب غير صالحة"},400,origin);
+ }
  const action=String(body.action??"");
  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  if(action==="tickets.create"){
@@ -28,9 +51,8 @@ Deno.serve(async(req:Request)=>{
   if(!["support","complaint","suggestion","report","bug"].includes(category))return out({message:"نوع الطلب غير صالح"},400,origin);
   if(subject.length<4||message.length<10)return out({message:"اكتب عنوانًا واضحًا وتفاصيل لا تقل عن 10 أحرف."},400,origin);
   if(requester&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requester))return out({message:"البريد الإلكتروني غير صالح."},400,origin);
-  const ip=req.headers.get("cf-connecting-ip")||(req.headers.get("x-forwarded-for")||"").split(",")[0].trim()||"no-ip";
-  const agent=(req.headers.get("user-agent")||"").slice(0,180);
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(origin+"|"+ip+"|"+agent));
+  const ip=(req.headers.get("cf-connecting-ip")||"").trim().slice(0,64)||"unknown";
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("vortex-support-ip-v2|"+ip));
   const fingerprint=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
   const tokenBytes=crypto.getRandomValues(new Uint8Array(32));
   const accessToken=Array.from(tokenBytes,x=>x.toString(16).padStart(2,"0")).join("");
