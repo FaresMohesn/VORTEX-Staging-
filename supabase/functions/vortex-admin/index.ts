@@ -98,7 +98,10 @@ Deno.serve(async(req:Request)=>{
  if(needed&&needed!=="owner"&&user.id!==OWNER_ID&&!perms.includes(needed))return out({message:"ليس لديك صلاحية تنفيذ هذا الإجراء"},403,origin);
  if(!needed)return out({message:"الإجراء غير معروف"},404,origin);
 
- const audit=async(act:string,target:string|null=null,details:any={})=>{await db.from("vortex_admin_audit").insert({actor_id:user.id,actor_email:user.email,action:act,target,details})};
+ const audit=async(act:string,target:string|null=null,details:any={})=>{
+  const {error}=await db.from("vortex_admin_audit").insert({actor_id:user.id,actor_email:user.email,action:act,target,details});
+  if(error)console.error("vortex-admin audit insert failed",act,error.message);
+ };
  try {
  if(action==="security.sessions"){
   const {data,error}=await db.rpc("admin_list_active_auth_sessions");
@@ -361,16 +364,26 @@ Deno.serve(async(req:Request)=>{
   if(error)throw error;if(!data)return out({message:"الإصدار غير موجود"},404,origin);
   await audit("releases.control",String(id),patch);return out({ok:true,version:data.version},200,origin);
  }
+ if(action==="releases.cleanup"){
+  const storagePath=String(body.storage_path??"").trim();
+  if(!/^\\d{1,6}(?:\\.\\d{1,6}){0,3}\\/[a-zA-Z0-9._/-]{1,250}$/.test(storagePath)||storagePath.includes(".."))
+    return out({message:"مسار الملف غير صالح"},400,origin);
+  const {data:references,error:referenceError}=await db.from("vortex_releases").select("id").eq("storage_path",storagePath).limit(1);
+  if(referenceError)throw referenceError;
+  if((references??[]).length)return out({message:"لا يمكن حذف ملف مرتبط بإصدار مسجل"},409,origin);
+  const {data:removed,error:removeError}=await db.storage.from("vortex-releases").remove([storagePath]);
+  if(removeError)throw removeError;
+  await audit("releases.cleanup",storagePath);
+  return out({ok:true,removed:(removed??[]).length},200,origin);
+ }
  if(action==="releases.rollback"){
   const id=Number(body.id);if(!Number.isSafeInteger(id)||id<1)return out({message:"رقم الإصدار غير صالح"},400,origin);
-  const {data:target,error:te}=await db.from("vortex_releases").select("id,version,channel").eq("id",id).maybeSingle();
-  if(te)throw te;if(!target)return out({message:"الإصدار غير موجود"},404,origin);
-  if(target.channel!=="stable")return out({message:"يمكن الرجوع لإصدارات Stable فقط"},400,origin);
-  const {error:de}=await db.from("vortex_releases").update({is_active:false,force_rollback:false,updated_at:new Date().toISOString()}).eq("channel","stable").neq("id",id);
-  if(de)throw de;
-  const {error:ee}=await db.from("vortex_releases").update({is_active:true,rollout_percentage:100,force_rollback:true,updated_at:new Date().toISOString()}).eq("id",id);
-  if(ee)throw ee;
-  await audit("releases.rollback",String(id),{version:target.version});return out({ok:true,id,version:target.version},200,origin);
+  const {data,error}=await db.rpc("admin_rollback_vortex_release",{p_release_id:id});
+  if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;
+  const version=String(row?.release_version??"");
+  await audit("releases.rollback",String(id),{version});
+  return out({ok:true,id,version},200,origin);
  }
  if(action==="releases.download"){
   const id=Number(body.id);if(!Number.isSafeInteger(id)||id<1)return out({message:"رقم الإصدار غير صالح"},400,origin);
