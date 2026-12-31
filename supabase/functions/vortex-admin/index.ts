@@ -366,7 +366,7 @@ Deno.serve(async(req:Request)=>{
  }
  if(action==="releases.cleanup"){
   const storagePath=String(body.storage_path??"").trim();
-  if(!/^\\d{1,6}(?:\\.\\d{1,6}){0,3}\\/[a-zA-Z0-9._/-]{1,250}$/.test(storagePath)||storagePath.includes(".."))
+  if(!/^\d{1,6}(?:\.\d{1,6}){0,3}\/[a-zA-Z0-9._/-]{1,250}$/.test(storagePath)||storagePath.includes(".."))
     return out({message:"مسار الملف غير صالح"},400,origin);
   const {data:references,error:referenceError}=await db.from("vortex_releases").select("id").eq("storage_path",storagePath).limit(1);
   if(referenceError)throw referenceError;
