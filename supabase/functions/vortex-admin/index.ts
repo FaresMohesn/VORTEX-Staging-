@@ -8,7 +8,7 @@ const cors = (origin:string) => ({
 const out=(body:unknown,status:number,origin:string)=>new Response(JSON.stringify(body),{status,headers:cors(origin)});
 async function readJsonLimited(req: Request, maxBytes = 32768): Promise<any> {
  const contentType=(req.headers.get("content-type")??"").toLowerCase();
- if(!/^application\\/json(?:\\s*;|$)/i.test(contentType))throw new Error("json_content_type_required");
+ if(!/^application\/json(?:\s*;|$)/i.test(contentType))throw new Error("json_content_type_required");
  const declared=Number(req.headers.get("content-length")??"0");
  if(Number.isFinite(declared)&&declared>maxBytes)throw new RangeError("payload_too_large");
  if(!req.body)throw new SyntaxError("empty_json_body");
