@@ -53,7 +53,7 @@ async function applyRateLimit(admin: ReturnType<typeof getAdmin>, device: string
 }
 async function readJsonLimited(req: Request): Promise<any> {
   const contentType = (req.headers.get("content-type") || "").toLowerCase();
-  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) throw new TypeError("json_content_type_required");
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) throw new Error("json_content_type_required");
   const declared = Number(req.headers.get("content-length") || "0");
   if (Number.isFinite(declared) && declared > 16384) throw new RangeError("payload_too_large");
   if (!req.body) throw new SyntaxError("empty_json_body");
@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
   try { body = await readJsonLimited(req); }
   catch (error) {
     if (error instanceof RangeError) return reply({ message: "Request too large" }, 413);
-    if (error instanceof TypeError) return reply({ message: "Content-Type must be application/json" }, 415);
+    if (error instanceof Error && error.message === "json_content_type_required") return reply({ message: "Content-Type must be application/json" }, 415);
     return reply({ message: "Invalid JSON" }, 400);
   }
   const path = new URL(req.url).pathname.replace(/^\/functions\/v1\/vortex-client(?=\/|$)/, "") || "/";
