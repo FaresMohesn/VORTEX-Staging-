@@ -317,11 +317,33 @@ Deno.serve(async(req:Request)=>{
   const allowed=["stats","devices","accounts","codes","crashes","settings"];
   const permissions=Array.isArray(body.permissions)?[...new Set(body.permissions.filter((x:string)=>allowed.includes(x)))]:[];
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!permissions.length)return out({message:"أدخل بريدًا صحيحًا وصلاحية واحدة على الأقل"},400,origin);
-  const {data:invited,error}=await db.auth.admin.inviteUserByEmail(email,{data:{name}});if(error)throw error;
+  // Search existing Auth users first: inviteUserByEmail rejects an already-registered email.
+  // Never downgrade or overwrite the primary owner.
+  let existing:any=null, searchedAll=false;
+  for(let page=1;page<=50;page++){
+   const {data:usersPage,error:listError}=await db.auth.admin.listUsers({page,perPage:1000});
+   if(listError)throw listError;
+   const pageUsers=usersPage?.users??[];
+   existing=pageUsers.find((x:any)=>String(x.email??"").toLowerCase()===email)??null;
+   if(existing){searchedAll=true;break;}
+   if(pageUsers.length<1000){searchedAll=true;break;}
+  }
+  if(!searchedAll)return out({message:"تعذر التأكد من وجود الحساب ضمن حد البحث الآمن؛ لم يتم إرسال دعوة."},503,origin);
+  if(existing){
+   if(existing.id===OWNER_ID||existing.app_metadata?.vortex_owner===true)
+    return out({message:"لا يمكن استبدال صلاحيات المالك الرئيسي."},400,origin);
+   const next={...(existing.app_metadata??{}),vortex_admin:true,vortex_permissions:permissions};
+   const {error:updateExistingError}=await db.auth.admin.updateUserById(existing.id,{app_metadata:next});
+   if(updateExistingError)throw updateExistingError;
+   await audit("admins.add",existing.id,{email,permissions,existing:true});
+   return out({ok:true,invited:false,email},200,origin);
+  }
+  const {data:invited,error}=await db.auth.admin.inviteUserByEmail(email,{data:{name}});
+  if(error)throw error;
   if(!invited.user)return out({message:"لم يتم إنشاء دعوة المدير"},500,origin);
   const {error:updateError}=await db.auth.admin.updateUserById(invited.user.id,{app_metadata:{...(invited.user.app_metadata??{}),vortex_admin:true,vortex_permissions:permissions}});
   if(updateError)throw updateError;
-  await audit("admins.add",invited.user.id,{email,permissions});
+  await audit("admins.add",invited.user.id,{email,permissions,existing:false});
   return out({ok:true,invited:true,email},200,origin);
  }
  if(action==="health.check"){const [{count:installs,error:e1},{count:crashes,error:e2},{count:auditCount,error:e3}]=await Promise.all([db.from("installs").select("*",{count:"exact",head:true}),db.from("crashlog").select("*",{count:"exact",head:true}),db.from("vortex_admin_audit").select("*",{count:"exact",head:true})]);if(e1||e2||e3)throw e1||e2||e3;return out({database:true,installs:installs??0,crashes:crashes??0,audit_events:auditCount??0,checked_at:new Date().toISOString()},200,origin);}
