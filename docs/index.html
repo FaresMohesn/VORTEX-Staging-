@@ -196,8 +196,8 @@ main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display
  </div>
 </section>
 <section class="section" id="page-analytics">
-   <div class="page-head"><div><h1>التحليلات المتقدمة</h1><p>مؤشرات الاستخدام حسب الإصدار والنشاط؛ لا يتم جمع الدولة أو عنوان IP.</p></div><button class="secondary" id="refreshAnalytics">تحديث التحليلات</button></div>
-   <div class="cols"><div class="panel"><h2>أكثر الإصدارات ظهورًا</h2><div id="versionAnalytics"></div></div><div class="panel"><h2>الموقع الجغرافي</h2><div class="empty">غير مُجمّع احتراماً للخصوصية؛ لا يرسل البرنامج الدولة أو عنوان IP.</div></div></div>
+   <div class="page-head"><div><h1>التحليلات المتقدمة</h1><p>مؤشرات الاستخدام حسب الإصدار والنشاط. الدولة والمدينة التقريبيتان تُجمعان فقط بعد تفعيل الإحصائيات المجهولة؛ عنوان IP لا يُخزّن في قاعدة VORTEX، لكن مزود GeoIP يستلمه مؤقتًا للاستدلال.</p></div><button class="secondary" id="refreshAnalytics">تحديث التحليلات</button></div>
+   <div class="cols"><div class="panel"><h2>أكثر الإصدارات ظهورًا</h2><div id="versionAnalytics"></div></div><div class="panel"><h2>الموقع الجغرافي</h2><div class="empty">تُعرض الدولة والمدينة التقريبيتان فقط بعد موافقة المستخدم على الإحصائيات المجهولة. لا يُخزّن عنوان IP في قاعدة VORTEX، لكن مزود GeoIP يستلمه مؤقتًا لتحويله إلى نطاق تقريبي.</div></div></div>
    <div class="panel"><h2>مؤشرات النشاط</h2><p class="muted">تعتمد على سجلات installs المتاحة (الإصدار والدولة ووقت أول/آخر ظهور). لا تعرض إيرادات أو احتفاظًا طويل الأجل ما لم يتم جمع بياناته من التطبيق.</p><div id="analyticsSummary"></div></div>
   </section>
   <section class="section" id="page-backup">
