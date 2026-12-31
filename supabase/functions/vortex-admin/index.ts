@@ -335,11 +335,14 @@ Deno.serve(async(req:Request)=>{
   if(!storagePath.startsWith(version+"/")||!/^[a-zA-Z0-9._/-]{1,300}$/.test(storagePath)||storagePath.includes(".."))return out({message:"مسار ملف الإصدار غير صالح"},400,origin);
   if(!/^[a-zA-Z0-9._ -]{1,120}\.exe$/i.test(fileName))return out({message:"اسم ملف EXE غير صالح"},400,origin);
   if(!Number.isSafeInteger(fileSize)||fileSize<1||fileSize>314572800)return out({message:"حجم ملف الإصدار غير مسموح"},400,origin);
-  if(minimumVersion&&!versionRe.test(minimumVersion))return out({message:"أقل إصدار مطلوب غير صالح"},400,origin);
+  if(minimumVersion)return out({message:"حقل الحد الأدنى لإصدار العميل غير مفعل حاليًا."},400,origin);
   const folder=storagePath.slice(0,storagePath.lastIndexOf("/")),objectName=storagePath.slice(storagePath.lastIndexOf("/")+1);
   const {data:objects,error:storageError}=await db.storage.from("vortex-releases").list(folder,{search:objectName,limit:100});
   if(storageError)throw storageError;
-  if(!(objects??[]).some((x:any)=>x.name===objectName))return out({message:"ملف الإصدار غير موجود في مخزن التحديثات"},400,origin);
+  const storedObject=(objects??[]).find((x:any)=>x.name===objectName);
+  if(!storedObject)return out({message:"ملف الإصدار غير موجود في مخزن التحديثات"},400,origin);
+  const storedSize=Number(storedObject.metadata?.size??storedObject.metadata?.contentLength??0);
+  if(!Number.isSafeInteger(storedSize)||storedSize!==fileSize)return out({message:"حجم الملف في المخزن لا يطابق الحجم المعلن"},400,origin);
   let initialRollout=100;
   if(channel==="stable"){
    const {data:previous,error:previousError}=await db.from("vortex_releases").select("id").eq("channel","stable").eq("is_active",true).order("published_at",{ascending:false}).limit(100);
