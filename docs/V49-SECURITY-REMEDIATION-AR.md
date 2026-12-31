@@ -12,7 +12,7 @@
 - vortex-client V2: body streaming بحد 16 KiB، حدود منفصلة للجهاز/IP، ومهلة Auth.
 - vortex-admin V35: body streaming بحد 32 KiB، بصمة دعم IP، حد 10 ردود/دقيقة، rollback ذري وتنظيف آمن للملفات اليتيمة.
 - vortex-updates V12: حدود الحجم والمعدل والتحقق من حجم تدفق التنزيل.
-- vortex-support V7: إصلاح HTML وContent-Type والتذييل المكرر.
+- vortex-support V7: إصلاح HTML وContent-Type والتذييل المكرر.\n- vortex-admin-preview V2: إيقاف endpoint تجريبي قديم غير مستخدم؛ يعيد 410 ولا يصل إلى قاعدة البيانات أو service_role.
 - تم التحقق أن المصدر الحي لكل دالة يطابق الملف الموجود في فرع Staging.
 
 ## إصلاحات برنامج Windows المصدرية
