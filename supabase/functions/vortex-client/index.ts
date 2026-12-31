@@ -38,10 +38,44 @@ function getAdmin() {
   return createClient(STAGING_URL, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 async function applyRateLimit(admin: ReturnType<typeof getAdmin>, device: string, req: Request): Promise<boolean> {
-  const fingerprint = await sha256("vortex-client-v1|" + device + "|" + clientIp(req));
-  const { data, error } = await admin.rpc("consume_vortex_client_rate", { p_fingerprint: fingerprint });
-  if (error) throw error;
-  return data === true;
+  const deviceFingerprint = await sha256("vortex-client-device-v2|" + device);
+  const { data: deviceAllowed, error: deviceError } = await admin.rpc("consume_vortex_client_rate", { p_fingerprint: deviceFingerprint });
+  if (deviceError) throw deviceError;
+  if (deviceAllowed !== true) return false;
+  const ip = clientIp(req);
+  if (ip) {
+    const ipFingerprint = await sha256("vortex-client-ip-v2|" + ip);
+    const { data: ipAllowed, error: ipError } = await admin.rpc("consume_vortex_client_ip_rate", { p_fingerprint: ipFingerprint });
+    if (ipError) throw ipError;
+    if (ipAllowed !== true) return false;
+  }
+  return true;
+}
+async function readJsonLimited(req: Request): Promise<any> {
+  const contentType = (req.headers.get("content-type") || "").toLowerCase();
+  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) throw new TypeError("json_content_type_required");
+  const declared = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(declared) && declared > 16384) throw new RangeError("payload_too_large");
+  if (!req.body) throw new SyntaxError("empty_json_body");
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 16384) {
+        await reader.cancel();
+        throw new RangeError("payload_too_large");
+      }
+      chunks.push(value);
+    }
+  } finally { try { reader.releaseLock(); } catch { } }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
 }
 async function getBan(admin: ReturnType<typeof getAdmin>, device: string) {
   const { data, error } = await admin.from("vortex_device_bans")
@@ -57,9 +91,15 @@ async function getFlags(admin: ReturnType<typeof getAdmin>) {
 }
 async function verifyExistingAccountToken(token: string) {
   if (!token || token.length > 8192) return null;
-  const response = await fetch(ACCOUNT_AUTH_URL + "/auth/v1/user", {
-    headers: { apikey: ACCOUNT_AUTH_PUBLIC_KEY, Authorization: "Bearer " + token, Accept: "application/json" },
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  let response: Response;
+  try {
+    response = await fetch(ACCOUNT_AUTH_URL + "/auth/v1/user", {
+      headers: { apikey: ACCOUNT_AUTH_PUBLIC_KEY, Authorization: "Bearer " + token, Accept: "application/json" },
+      signal: controller.signal,
+    });
+  } finally { clearTimeout(timer); }
   if (!response.ok) return null;
   const user = await response.json();
   if (!user || typeof user.id !== "string" || !/^[0-9a-f-]{36}$/i.test(user.id)) return null;
@@ -72,11 +112,12 @@ Deno.serve(async (req: Request) => {
   if (Deno.env.get("SUPABASE_URL") !== STAGING_URL || !Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))
     return reply({ message: "Staging client service unavailable" }, 503);
   let body: any;
-  try {
-    const raw = await req.text();
-    if (enc.encode(raw).length > 16384) return reply({ message: "Request too large" }, 413);
-    body = JSON.parse(raw);
-  } catch { return reply({ message: "Invalid JSON" }, 400); }
+  try { body = await readJsonLimited(req); }
+  catch (error) {
+    if (error instanceof RangeError) return reply({ message: "Request too large" }, 413);
+    if (error instanceof TypeError) return reply({ message: "Content-Type must be application/json" }, 415);
+    return reply({ message: "Invalid JSON" }, 400);
+  }
   const path = new URL(req.url).pathname.replace(/^\/functions\/v1\/vortex-client(?=\/|$)/, "") || "/";
   const device = typeof body.device_code === "string" ? body.device_code.trim().toUpperCase() : "";
   if (!validDevice(device)) return reply({ message: "Invalid device code" }, 400);
