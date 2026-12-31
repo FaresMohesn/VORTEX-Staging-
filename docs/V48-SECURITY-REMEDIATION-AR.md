@@ -6,9 +6,9 @@
 
 - خادم التحديثات: حد 16 KiB لجسم JSON، قراءة تدفقية، rate limit على بصمة الجهاز وعنوان IP المحوّل إلى SHA-256، والتحقق من طول ملف التحديث أثناء البث.
 - الدعم: إصلاح نهاية HTML ورؤوس الصفحة.
-- الإدارة: rollback ذري عبر RPC admin_rollback_vortex_release، وتنظيف آمن لملفات الرفع اليتيمة التي لا ترتبط بإصدار مسجل.
+- الإدارة: rollback ذري عبر RPC admin_rollback_vortex_release مع التحقق من وجود ملف الإصدار، وتنظيف آمن لملفات الرفع اليتيمة التي لا ترتبط بإصدار مسجل، والتحقق من تطابق حجم الملف المخزن.
 - لوحة الإدارة: تعطيل حقل الحد الأدنى لإصدار العميل لأنه غير مطبق في محرك التحديث الحالي، وتصحيح الإفصاح عن GeoIP.
-- تم إضافة Migration rollback الذري إلى supabase/migrations/202612310002_admin_release_atomicity.sql.
+- تم إضافة Migration rollback الذري إلى supabase/migrations/202612310002_admin_release_atomicity.sql، وMigration حدود المعدل والتنظيف إلى supabase/migrations/202612310003_update_rate_limit_hardening.sql.
 
 ## نتائج قاعدة Staging الحية وقت المراجعة
 
