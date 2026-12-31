@@ -84,7 +84,7 @@ Deno.serve(async(req:Request)=>{
   const message=String(body.message??"").trim().slice(0,6000);
   if(message.length<2)return out({message:"اكتب ردًا لا يقل عن حرفين."},400,origin);
   if(ticket.status==="closed")return out({message:"التذكرة مغلقة. افتح تذكرة جديدة لطلب مساعدة إضافية."},409,origin);
-  const {data:limited,error:limitError}=await db.rpc("consume_vortex_client_rate",{p_fingerprint:tokenHash});
+  const {data:limited,error:limitError}=await db.rpc("consume_vortex_support_reply_rate",{p_fingerprint:tokenHash});
   if(limitError)throw limitError;
   if(limited!==true)return out({message:"أرسلت ردودًا كثيرة في وقت قصير. حاول بعد قليل."},429,origin);
   const {error:insertError}=await db.from("vortex_support_replies").insert({ticket_id:id,author_type:"customer",message});
