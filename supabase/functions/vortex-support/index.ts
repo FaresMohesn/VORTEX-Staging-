@@ -23,7 +23,7 @@ const PAGE = `<!doctype html>
 <button id="loadTicket" type="button">عرض التذكرة والردود</button><div id="trackResult" class="msg" role="status" aria-live="polite"></div>
 <div id="replyPanel" hidden><div id="ticketThread" style="margin-top:16px"></div><div class="field"><label for="followReply">ردك على الدعم</label><textarea id="followReply" minlength="2" maxlength="6000" placeholder="اكتب أي تفاصيل إضافية..."></textarea></div><button id="sendReply" type="button">إرسال الرد</button></div>
 </section>
-<div class="foot">VORTEX Support · احتفظ برمز المتابعة السري، ولا تشارك بيانات تسجيل الدخول.</div>VORTEX Support · حماية ضد الرسائل الآلية · لا تشارك بيانات تسجيل الدخول.</div></main>
+<div class="foot">VORTEX Support · احتفظ برمز المتابعة السري، ولا تشارك بيانات تسجيل الدخول.</div></main>
 <script>
 "use strict";
 const f=document.getElementById("f"),btn=document.getElementById("send"),msg=document.getElementById("msg"),$=id=>document.getElementById(id);
@@ -81,13 +81,12 @@ $("sendReply").addEventListener("click",async()=>{
 
 Deno.serve((req: Request) => {
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
-  const headers = {
-    "Content-Type": "text/html; charset=utf-8",
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-    "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-  };
+  const headers = new Headers();
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Cache-Control", "no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
   return new Response(req.method === "HEAD" ? null : PAGE, { status: 200, headers });
 });
