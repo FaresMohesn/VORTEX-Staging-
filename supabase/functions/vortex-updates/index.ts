@@ -31,11 +31,13 @@ async function sha256Hex(value: string): Promise<string> {
 }
 
 async function allowUpdateRequest(admin: ReturnType<typeof createClient>, device: string, req: Request): Promise<boolean> {
-  const fingerprints = [await sha256Hex("vortex-update-device|" + device.toLowerCase())];
+  const checks: Array<{ rpc: string; fingerprint: string }> = [
+    { rpc: "consume_vortex_client_rate", fingerprint: await sha256Hex("vortex-update-device|" + device.toLowerCase()) },
+  ];
   const ip = clientIp(req);
-  if (ip) fingerprints.push(await sha256Hex("vortex-update-ip|" + ip));
-  for (const p_fingerprint of fingerprints) {
-    const { data, error } = await admin.rpc("consume_vortex_client_rate", { p_fingerprint });
+  if (ip) checks.push({ rpc: "consume_vortex_client_ip_rate", fingerprint: await sha256Hex("vortex-update-ip|" + ip) });
+  for (const check of checks) {
+    const { data, error } = await admin.rpc(check.rpc, { p_fingerprint: check.fingerprint });
     if (error) throw error;
     if (data !== true) return false;
   }
